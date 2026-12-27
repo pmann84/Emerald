@@ -2,6 +2,18 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
+## In Claude Code cloud sessions
+
+`gh issue`, `gh label` and `gh repo view` fail there with "HTTP 403: GitHub GraphQL is not available". Use REST through `gh api` instead of the commands below:
+
+- **Create**: `gh api repos/{owner}/{repo}/issues -f title="..." -f body="..." -f 'labels[]=...'`
+- **Read**: `gh api repos/{owner}/{repo}/issues/<n>` and `gh api repos/{owner}/{repo}/issues/<n>/comments`
+- **List**: `gh api 'repos/{owner}/{repo}/issues?state=open&per_page=100&page=1' --jq '.[] | select(.pull_request | not) | {number, title, labels: [.labels[].name]}'`, then the next page until one comes back empty
+- **Comment**: `gh api repos/{owner}/{repo}/issues/<n>/comments -f body="..."`
+- **Add / remove a label**: `gh api repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=...'` / `gh api -X DELETE repos/{owner}/{repo}/issues/<n>/labels/<label>`
+- **Assign**: `gh api repos/{owner}/{repo}/issues/<n>/assignees -f 'assignees[]=<login>'`
+- **Close**: `gh api -X PATCH repos/{owner}/{repo}/issues/<n> -f state=closed`
+
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
