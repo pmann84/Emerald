@@ -1,0 +1,116 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
+
+// The middle layer: a program as lists of small typed steps, between the syntax tree and the assembly.
+// docs/middle-layer/README.md explains it with an example.
+namespace ir
+{
+    enum class type
+    {
+        integer // 64-bit and signed
+    };
+
+    // These name things in a function by their position in its lists
+    struct slot_id { size_t index; };
+    struct value_id { size_t index; };
+    struct block_id { size_t index; };
+
+    // Something a step can read: a number, or the result of an earlier step
+    using operand = std::variant<int64_t, value_id>;
+
+    enum class operation
+    {
+        add,
+        subtract,
+        multiply,
+        divide,
+        equal,
+        not_equal,
+        less,
+        less_equal,
+        greater,
+        greater_equal
+    };
+
+    // Reads a slot
+    struct load
+    {
+        value_id result;
+        slot_id from;
+    };
+
+    // Writes to a slot
+    struct store
+    {
+        slot_id to;
+        operand from;
+    };
+
+    // Works out a new value from two others. Comparisons give 1 for true and 0 for false
+    struct binary
+    {
+        value_id result;
+        operation op;
+        operand lhs;
+        operand rhs;
+    };
+
+    using instruction = std::variant<load, store, binary>;
+
+    // Goes to another block
+    struct jump
+    {
+        block_id to;
+    };
+
+    // Goes to one block if the condition isn't 0, and to the other if it is
+    struct branch
+    {
+        operand condition;
+        block_id if_true;
+        block_id if_false;
+    };
+
+    // Leaves the function. Leaving main ends the program
+    struct leave
+    {
+        operand result;
+    };
+
+    using terminator = std::variant<jump, branch, leave>;
+
+    // Steps that always run together, from first to last. The last thing a block does is its end
+    struct block
+    {
+        std::string label;
+        std::vector<instruction> instructions;
+        std::optional<terminator> end;
+    };
+
+    // Somewhere to keep a variable, which can be written to many times
+    struct slot
+    {
+        std::string name;
+        type kind;
+    };
+
+    struct function
+    {
+        std::string name;
+        type result;
+        std::vector<slot> slots;
+        std::vector<type> values; // the type of each value
+        std::vector<block> blocks; // starts at the first one
+    };
+
+    struct program
+    {
+        std::vector<function> functions;
+    };
+}

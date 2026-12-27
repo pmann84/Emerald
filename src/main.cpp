@@ -1,10 +1,14 @@
 #include "../lib/Tokeniser.hpp"
 #include "Parser.hpp"
-#include "Generator.hpp"
+#include "ir_generator.hpp"
+#include "nasm_backend.hpp"
 #include "Assembler.hpp"
 #include "linker.hpp"
 #include "target.hpp"
 #include "../lib/CompilerError.hpp"
+
+#include <ir/checker.hpp>
+#include <ir/printer.hpp>
 
 #include <sage/argparse/argparse.hpp>
 
@@ -28,7 +32,16 @@ int main(int argc, char** argv)
     auto argParser = sage::argparse::argument_parser("Emerald", "");
     argParser.add_argument("src").help("Source file to compile.");
     argParser.add_argument({"-o", "-out"}).help("Optional output name.");
+    argParser.add_argument("--emit").help("Set to ir to print the middle layer instead of making a program.");
     argParser.parse_args(argc, argv);
+
+    std::string emit;
+    const bool print_ir = argParser.try_get<std::string>("emit", emit);
+    if (print_ir && emit != "ir")
+    {
+        std::cerr << "Error: Can't emit \"" << emit << "\". The only choice is ir." << std::endl;
+        return 1;
+    }
 
     // Get the source file path
     auto srcFilePath = argParser.get<std::string>("src");
@@ -73,12 +86,29 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    // Generation
-    Generator generator(ast, host_target, errorHandler);
-    const auto generatedAsm = generator.generateProgram();
+    // Middle layer
+    const auto program = ir_generator(errorHandler).generate(ast);
     if (reportErrors(errorHandler))
     {
         return 1;
+    }
+    if (const auto problems = ir::check(program); !problems.empty())
+    {
+        for (const auto& problem : problems)
+        {
+            std::cerr << "Error: Mistake inside the compiler: " << problem << std::endl;
+        }
+        return 1;
+    }
+    if (print_ir)
+    {
+        std::cout << ir::print(program) << std::flush;
+        if (!std::cout)
+        {
+            std::cerr << "Error: Could not write the middle layer." << std::endl;
+            return 1;
+        }
+        return 0;
     }
 
     // Construct output name
@@ -86,6 +116,7 @@ int main(int argc, char** argv)
     argParser.try_get<std::string>("out", outName);
 
     // Generate assembly
+    const auto generatedAsm = generate_nasm(program, host_target);
     Assembler assembler(outName, host_target);
     if (!assembler.generate(generatedAsm))
     {

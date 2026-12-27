@@ -2,6 +2,7 @@
 
 #include "target.hpp"
 
+#include <cstddef>
 #include <sstream>
 #include <string>
 
@@ -10,14 +11,6 @@ class assembly_builder
 public:
     explicit assembly_builder(target target) : m_target(target) {}
 
-    void push(const std::string& reg) {
-        m_os << "\tpush " << reg;
-        end_line();
-    }
-    void pop(const std::string& reg) {
-        m_os << "\tpop " << reg;
-        end_line();
-    }
     void move(const std::string& dest, const std::string& src, const std::string& comment = "") {
         m_os << "\tmov " << dest << ", " << src;
         write_comment_and_end_line(comment);
@@ -30,6 +23,7 @@ public:
         m_os << "\tjmp " << label;
         write_comment_and_end_line(comment);
     }
+    // Jumps to the label if the two are equal
     void compare_and_jump(const std::string& cmp1, const std::string& cmp2, const std::string& label, const std::string& cmpComment = "") {
         m_os << "\tcmp " << cmp1 << ", " << cmp2;
         write_comment_and_end_line(cmpComment);
@@ -43,8 +37,7 @@ public:
         m_os << "\tset" << condition << " al\n";
         m_os << "\tmovzx rax, al\n";
     }
-    template<typename RhsT>
-    void add(const std::string& lhs, RhsT rhs, const std::string& comment = "") {
+    void add(const std::string& lhs, const std::string& rhs, const std::string& comment = "") {
         m_os << "\tadd " << lhs << ", " << rhs;
         write_comment_and_end_line(comment);
     }
@@ -82,6 +75,19 @@ public:
                 m_os << "start:\n";
                 break;
         }
+    }
+    // Makes room on the stack for a function's variables and values. They sit just below rbp
+    void reserve_stack(size_t bytes) {
+        move("rbp", "rsp");
+        if (m_target == target::windows_x64 && bytes > 0) {
+            // Windows only adds stack memory one 4096 byte page at a time, as each page is touched.
+            // The last touch is at the very end, so that whatever is called next starts within reach
+            for (size_t touched = 4096; touched < bytes; touched += 4096) {
+                move("qword [rbp - " + std::to_string(touched) + "]", "0");
+            }
+            move("qword [rbp - " + std::to_string(bytes) + "]", "0");
+        }
+        sub("rsp", std::to_string(bytes));
     }
     // Ends the program with the exit code in rax
     void exit_program() {

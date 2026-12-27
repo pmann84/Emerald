@@ -1,0 +1,13 @@
+fn main() -> int {
+    slot never: int
+    slot also_never: int
+
+start:
+    branch 1, then, done
+
+then:
+    return 2
+
+done:
+    return 4
+}

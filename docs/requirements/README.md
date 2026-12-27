@@ -59,6 +59,7 @@ fn finish(var task: Task) {
 - Stays in C++. The tokeniser, parser and syntax tree are kept and fixed. The code generator is replaced.
 - A typed middle layer sits between the parser and the assembly. Safety checks and optimisations work on it.
 - The backend is our own. It has no LLVM or other compiler framework in it.
+- NASM and the system linkers (`ld` and `link.exe`) stay until we have written our own to replace them.
 - The only libraries it uses are the author's own, such as Sage. GoogleTest is used for tests, and is not part of the
   compiler.
 
@@ -81,14 +82,14 @@ fn finish(var task: Task) {
 
 - Documentation lives in the repository in `README.md` files.
 - Every feature has an example program, and every example is also a test.
-- Work goes one reviewed step at a time.
+- Work goes one reviewed step at a time, and Emerald works after every pull request.
 
 ## Proposed build order
 
 1. **Foundations:** build on Linux and Windows, fix the tokeniser and parser bugs in the audit, repair the tests, and
    run the examples as tests. The `windows-support` branch then adds Windows programs, `while` loops and comparisons.
-2. **Backend:** a typed middle layer between the parser and the assembly, then line numbers for debuggers, then keeping
-   values in registers. Today's features only.
+2. **Backend:** a typed middle layer between the parser and the assembly, then line numbers for debuggers. Today's
+   features only.
 3. **Core language:** `let` and `var`, basic types, `for` loops, functions, strings and printing.
 4. **Project tool:** `emerald new`, `build`, `run` and `test`.
 5. **Classes and memory:** ownership, lending, optional values and errors, then inheritance and templates.
@@ -97,7 +98,8 @@ fn finish(var task: Task) {
 8. **Graphics.**
 9. **HTTPS.**
 
-Optimisations such as inlining are added bit by bit from step 3 onwards.
+Keeping values in registers comes after the core language, followed by other optimisations such as inlining, one at a
+time.
 
 Packages, editor support and the formatter fit in after step 6, in an order to be agreed.
 
@@ -110,7 +112,6 @@ These were not discussed. They are proposals until confirmed.
 - A program starts at `fn main()`, replacing today's top-level statements.
 - A parent class with no data can be inherited by several routes, so it can act as an interface.
 - The file ending stays `.emd`.
-- NASM and the system linkers (`ld` and `link.exe`) stay for now. Our own assembler and linker could replace them later.
 
 ## Still to design
 
