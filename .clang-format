@@ -1,0 +1,26 @@
+# The layout that most of the code already uses. docs/coding-standards/README.md explains how to use it.
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++20
+IndentWidth: 4
+AccessModifierOffset: -4
+NamespaceIndentation: All
+BreakBeforeBraces: Custom
+BraceWrapping: {AfterClass: true, AfterStruct: true, AfterEnum: true, AfterFunction: true, AfterControlStatement: Always, AfterNamespace: false, BeforeElse: true, BeforeCatch: true, BeforeWhile: true, SplitEmptyRecord: false, SplitEmptyFunction: true, BeforeLambdaBody: false}
+PointerAlignment: Left
+SortIncludes: Never
+AlwaysBreakTemplateDeclarations: Yes
+AllowShortFunctionsOnASingleLine: All
+AllowShortLambdasOnASingleLine: All
+SpaceAfterTemplateKeyword: false
+BreakConstructorInitializers: BeforeComma
+FixNamespaceComments: false
+IndentCaseLabels: true
+AllowShortEnumsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: true
+SpacesBeforeTrailingComments: 1
+BreakBeforeBinaryOperators: NonAssignment
+KeepEmptyLinesAtEOF: false
+ColumnLimit: 0
+Cpp11BracedListStyle: false
+PackConstructorInitializers: CurrentLine
