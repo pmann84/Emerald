@@ -127,7 +127,11 @@ public:
 private:
     void write_source_line(size_t line) {
         m_source_line = line;
-        // Quotes let a path have an apostrophe in it, but there is no way to write one with quotes in it
+        if (m_source_path.find('\n') != std::string::npos) {
+            return; // NASM can't read a path like this, so the program goes without debug information
+        }
+        // Quotes let a path have an apostrophe in it. NASM can't escape quotes, so a path that has some is
+        // written without any around it, which works but makes NASM print warnings
         const std::string quote = m_source_path.find('"') == std::string::npos ? "\"" : "";
         m_os << "%line " << line << "+0 " << quote << m_source_path << quote << "\n";
     }

@@ -16,7 +16,7 @@ ir::program ir_generator::generate(const Node::Program& program)
     m_block_order.clear();
     m_variables.clear();
     m_scope_start = 0;
-    m_line = 0;
+    m_line = 1;
 
     continue_in(create_block("start"));
     for (const auto* statement : program.statements)
@@ -24,8 +24,7 @@ ir::program ir_generator::generate(const Node::Program& program)
         generate_statement(*statement);
     }
     // A program that doesn't return still has to exit
-    m_line = program.statements.empty() ? 0 : program.statements.back()->line;
-    end_block(ir::leave{ int64_t{0} });
+    end_block_after_statements(ir::leave{ int64_t{0} });
 
     remove_unreachable_blocks();
     return { .functions = { std::move(m_function) } };
@@ -84,32 +83,32 @@ void ir_generator::generate_assign(const Node::Statement::Assign& statement)
 void ir_generator::generate_if(const Node::Statement::If& statement)
 {
     const auto done = create_block("done");
-    generate_choice(*statement.expr, *statement.scope, statement.pred, done, m_line);
+    generate_choice(*statement.expr, *statement.scope, statement.pred, done);
     continue_in(done);
 }
 
 void ir_generator::generate_choice(const Node::Expr& condition, const Node::Scope& scope,
-                                   const std::optional<Node::IfPredicate*>& otherwise, ir::block_id done, size_t line)
+                                   const std::optional<Node::IfPredicate*>& otherwise, ir::block_id done)
 {
-    m_line = line;
     const auto then_block = create_block("then");
     const auto else_block = otherwise.has_value() ? create_block("else") : done;
     end_block(ir::branch{ .condition = generate_expr(condition), .if_true = then_block, .if_false = else_block });
 
     continue_in(then_block);
     generate_scope(scope);
-    end_block(ir::jump{ done });
+    end_block_after_statements(ir::jump{ done });
 
     if (otherwise.has_value())
     {
         continue_in(else_block);
         std::visit(overloaded{
             [this, done](const Node::Statement::ElseIf* node) {
-                generate_choice(*node->expr, *node->scope, node->pred, done, node->line);
+                m_line = node->line;
+                generate_choice(*node->expr, *node->scope, node->pred, done);
             },
             [this, done](const Node::Statement::Else* node) {
                 generate_scope(*node->scope);
-                end_block(ir::jump{ done });
+                end_block_after_statements(ir::jump{ done });
             }
         }, *otherwise.value());
     }
@@ -131,6 +130,7 @@ void ir_generator::generate_while(const Node::Statement::While& statement)
     generate_scope(*statement.scope);
     m_line = line; // a debugger shows the condition again after the last statement inside
     end_block(ir::jump{ loop });
+    m_line = statement.scope->end_line;
 
     continue_in(done);
 }
@@ -144,6 +144,7 @@ void ir_generator::generate_scope(const Node::Scope& scope)
     }
     m_variables.resize(m_scope_start);
     m_scope_start = outer_start;
+    m_line = scope.end_line;
 }
 
 ir::operand ir_generator::generate_expr(const Node::Expr& expr)
@@ -220,9 +221,9 @@ const ir_generator::variable* ir_generator::find_variable(const std::string& nam
     return found == m_variables.rend() ? nullptr : &*found;
 }
 
-void ir_generator::add(ir::instruction step)
+void ir_generator::add(ir::instruction instruction)
 {
-    m_function.blocks[m_block.index].steps.push_back({ .what = std::move(step), .line = m_line });
+    m_function.blocks[m_block.index].steps.push_back({ .what = std::move(instruction), .line = m_line });
 }
 
 void ir_generator::end_block(ir::terminator end)
@@ -230,6 +231,18 @@ void ir_generator::end_block(ir::terminator end)
     auto& block = m_function.blocks[m_block.index];
     block.end = std::move(end);
     block.end_line = m_line;
+}
+
+void ir_generator::end_block_after_statements(ir::terminator end)
+{
+    // This counts as part of the last statement, so that a debugger doesn't stop again. A block with no
+    // steps is only passed through, perhaps from another path, so it counts as the last } instead
+    end_block(std::move(end));
+    auto& block = m_function.blocks[m_block.index];
+    if (!block.steps.empty())
+    {
+        block.end_line = block.steps.back().line;
+    }
 }
 
 ir::block_id ir_generator::create_block(const std::string& label)

@@ -285,6 +285,7 @@ Node::Scope* Parser::parse_scope()
         }
     }
     expect(Token::Kind::CloseCurly, "Expected }.");
+    scope->end_line = m_tokens.at(m_token_pos - 1).info()->Line;
     return scope;
 }
 

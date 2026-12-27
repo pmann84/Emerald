@@ -109,12 +109,13 @@ namespace Node {
     struct Stmt
     {
         std::variant<Statement::Return*, Statement::Let*, Scope*, Statement::If*, Statement::Assign*, Statement::While*> stmt;
-        size_t line; // where it starts in the source
+        size_t line = 0; // where it starts in the source
     };
 
     struct Scope
     {
         std::vector<Stmt*> statements;
+        size_t end_line = 0; // where its } is in the source
     };
 
     namespace Statement {
@@ -129,7 +130,7 @@ namespace Node {
             Expr* expr;
             Scope* scope;
             std::optional<IfPredicate*> pred;
-            size_t line; // where its "if" is in the source
+            size_t line = 0; // where its "if" is in the source
         };
 
         struct If

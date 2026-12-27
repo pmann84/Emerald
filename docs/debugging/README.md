@@ -1,6 +1,6 @@
 # Debugging a program
 
-A debugger can stop at any line of an Emerald program that does something, and step through it a line at a time. There is
+A debugger can stop at the first line of any statement that can run, and step through the program a statement at a time. There is
 nothing to turn on, because every program has the information that debuggers need.
 
 Debuggers can't show Emerald variables by name yet.
@@ -44,4 +44,5 @@ The parser notes the line that each statement starts on, and the [middle layer](
 every step. The backend writes it into the assembly as `%line` directives. NASM turns those into the formats that
 debuggers read, which are DWARF on Linux and CodeView on Windows. `link.exe` puts the second one in the `.pdb` file.
 
-The full path of the source goes in too, so a debugger won't find the source if you move it.
+The full path of the source goes in too, so a debugger won't find the source if you move it. On Windows it might not find
+one in a folder with accented or non-Latin letters in its name either.

@@ -1,0 +1,16 @@
+# expect-lines: 5 6 8 9 10 13 14 16
+
+# Going from the inner if to the end must not look like running the line that can't run
+# (13 is the } of the outer one)
+let a = 1;
+let b = 0;
+
+if (a) {
+    if (b) {
+        return 1;
+        a = 99;
+    }
+} else {
+    a = 2;
+}
+return a;
