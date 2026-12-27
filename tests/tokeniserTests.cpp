@@ -260,3 +260,18 @@ TEST(TokeniserTests, TestTwoCharacterOperatorsAreSingleTokens)
     EXPECT_EQ(tokens[6].kind(), Token::Kind::Equals);
     EXPECT_EQ(tokens[7].kind(), Token::Kind::Exclamation);
 }
+
+TEST(TokeniserTests, TestDecimalsAreOneToken)
+{
+    ErrorHandler handler;
+    Tokeniser tokeniser("1.25 1. true", "test.emd", handler);
+
+    const auto tokens = tokeniser.tokenise();
+    ASSERT_EQ(tokens.size(), 4);
+    EXPECT_EQ(tokens[0].kind(), Token::Kind::FloatLit);
+    EXPECT_EQ(tokens[0].value(), "1.25");
+    // Without digits after it, the dot isn't part of the number
+    EXPECT_EQ(tokens[1].kind(), Token::Kind::IntLit);
+    EXPECT_EQ(tokens[2].kind(), Token::Kind::Dot);
+    EXPECT_EQ(tokens[3].kind(), Token::Kind::True);
+}

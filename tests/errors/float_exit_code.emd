@@ -1,0 +1,2 @@
+# expect-error: Ln 2:8: A program can't return a float
+return 1.5;

@@ -2,9 +2,45 @@
 
 #include "overloaded.hpp"
 
+#include <ir/printer.hpp>
+
 #include <algorithm>
 #include <charconv>
 #include <utility>
+
+namespace {
+    // How an operation is written in Emerald
+    std::string symbol(ir::operation op)
+    {
+        switch (op)
+        {
+            case ir::operation::add: return "+";
+            case ir::operation::subtract: return "-";
+            case ir::operation::multiply: return "*";
+            case ir::operation::divide: return "/";
+            case ir::operation::equal: return "==";
+            case ir::operation::not_equal: return "!=";
+            case ir::operation::less: return "<";
+            case ir::operation::less_equal: return "<=";
+            case ir::operation::greater: return ">";
+            case ir::operation::greater_equal: return ">=";
+        }
+        return "?";
+    }
+
+    // The type with "a" or "an" in front of it
+    std::string a_type(ir::type type)
+    {
+        return (type == ir::type::integer ? "an " : "a ") + ir::type_name(type);
+    }
+
+    // A whole number written in the program is an easy one to turn into a float
+    std::string float_hint(const ir::operand& operand)
+    {
+        const auto* number = std::get_if<int64_t>(&operand);
+        return number == nullptr ? "" : " Write " + std::to_string(*number) + ".0 to make it a float.";
+    }
+}
 
 ir_generator::ir_generator(ErrorHandler& error_handler) : m_error_handler(error_handler)
 {
@@ -35,7 +71,7 @@ void ir_generator::generate_statement(const Node::Stmt& statement)
     m_line = statement.line;
     std::visit(overloaded{
         [this](const Node::Statement::Return* node) {
-            end_block(ir::leave{ generate_expr(*node->returnExpr) });
+            end_block(ir::leave{ generate_result(*node->returnExpr) });
             // Anything after a return can't run, but may still have mistakes to report
             continue_in(create_block("unreachable"));
         },
@@ -63,10 +99,16 @@ void ir_generator::generate_variable(const Node::Statement::Variable& statement)
 
     // The variable only exists after its expression, so "def x = x;" uses an outer x
     const auto initial = generate_expr(*statement.expr);
+    auto type = initial.type;
+    if (statement.type.has_value())
+    {
+        type = find_type(statement.type.value());
+        check_fits(name, type, initial, *statement.expr);
+    }
     const ir::slot_id slot{ m_function.slots.size() };
-    m_function.slots.push_back({ .name = name, .kind = ir::type::integer });
-    m_variables.push_back({ .name = name, .slot = slot, .can_change = statement.can_change });
-    add(ir::store{ .to = slot, .from = initial });
+    m_function.slots.push_back({ .name = name, .kind = type.value_or(ir::type::integer) });
+    m_variables.push_back({ .name = name, .slot = slot, .can_change = statement.can_change, .type = type });
+    add(ir::store{ .to = slot, .from = initial.operand });
 }
 
 void ir_generator::generate_assign(const Node::Statement::Assign& statement)
@@ -83,8 +125,9 @@ void ir_generator::generate_assign(const Node::Statement::Assign& statement)
         m_error_handler << make_error(statement.identifier, "Can't change ", name, ", because it was made with def. Use mut instead if it should change.");
         return;
     }
-    const auto slot = found->slot;
-    add(ir::store{ .to = slot, .from = generate_expr(*statement.assignExpr) });
+    const auto value = generate_expr(*statement.assignExpr);
+    check_fits(name, found->type, value, *statement.assignExpr);
+    add(ir::store{ .to = found->slot, .from = value.operand });
 }
 
 void ir_generator::generate_if(const Node::Statement::If& statement)
@@ -99,7 +142,7 @@ void ir_generator::generate_choice(const Node::Expr& condition, const Node::Scop
 {
     const auto then_block = create_block("then");
     const auto else_block = otherwise.has_value() ? create_block("else") : done;
-    end_block(ir::branch{ .condition = generate_expr(condition), .if_true = then_block, .if_false = else_block });
+    end_block(ir::branch{ .condition = generate_condition(condition), .if_true = then_block, .if_false = else_block });
 
     continue_in(then_block);
     generate_scope(scope);
@@ -131,7 +174,7 @@ void ir_generator::generate_while(const Node::Statement::While& statement)
 
     // The condition is inside the loop, because it has to be worked out again every time round
     continue_in(loop);
-    end_block(ir::branch{ .condition = generate_expr(*statement.expr), .if_true = body, .if_false = done });
+    end_block(ir::branch{ .condition = generate_condition(*statement.expr), .if_true = body, .if_false = done });
 
     continue_in(body);
     generate_scope(*statement.scope);
@@ -152,69 +195,151 @@ void ir_generator::generate_scope(const Node::Scope& scope)
     m_scope_start = outer_start;
 }
 
-ir::operand ir_generator::generate_expr(const Node::Expr& expr)
+ir_generator::typed_operand ir_generator::generate_expr(const Node::Expr& expr)
 {
     using ir::operation;
     return std::visit(overloaded{
         [this](const Node::Term* node) { return generate_term(*node); },
-        [this](const Node::BinExpr* node) {
+        [this, &expr](const Node::BinExpr* node) {
             return std::visit(overloaded{
-                [this](const Node::BinaryExpr::Add* op) { return generate_operation(operation::add, *op->lhs, *op->rhs); },
-                [this](const Node::BinaryExpr::Minus* op) { return generate_operation(operation::subtract, *op->lhs, *op->rhs); },
-                [this](const Node::BinaryExpr::Multiply* op) { return generate_operation(operation::multiply, *op->lhs, *op->rhs); },
-                [this](const Node::BinaryExpr::Divide* op) { return generate_operation(operation::divide, *op->lhs, *op->rhs); }
+                [this, &expr](const Node::BinaryExpr::Add* op) { return generate_operation(operation::add, expr, *op->lhs, *op->rhs); },
+                [this, &expr](const Node::BinaryExpr::Minus* op) { return generate_operation(operation::subtract, expr, *op->lhs, *op->rhs); },
+                [this, &expr](const Node::BinaryExpr::Multiply* op) { return generate_operation(operation::multiply, expr, *op->lhs, *op->rhs); },
+                [this, &expr](const Node::BinaryExpr::Divide* op) { return generate_operation(operation::divide, expr, *op->lhs, *op->rhs); }
             }, *node);
         },
-        [this](const Node::RelExpr* node) {
+        [this, &expr](const Node::RelExpr* node) {
             return std::visit(overloaded{
-                [this](const Node::RelationalExpr::LessThan* op) { return generate_operation(operation::less, *op->lhs, *op->rhs); },
-                [this](const Node::RelationalExpr::GreaterThan* op) { return generate_operation(operation::greater, *op->lhs, *op->rhs); },
-                [this](const Node::RelationalExpr::LessThanEqual* op) { return generate_operation(operation::less_equal, *op->lhs, *op->rhs); },
-                [this](const Node::RelationalExpr::GreaterThanEqual* op) { return generate_operation(operation::greater_equal, *op->lhs, *op->rhs); }
+                [this, &expr](const Node::RelationalExpr::LessThan* op) { return generate_operation(operation::less, expr, *op->lhs, *op->rhs); },
+                [this, &expr](const Node::RelationalExpr::GreaterThan* op) { return generate_operation(operation::greater, expr, *op->lhs, *op->rhs); },
+                [this, &expr](const Node::RelationalExpr::LessThanEqual* op) { return generate_operation(operation::less_equal, expr, *op->lhs, *op->rhs); },
+                [this, &expr](const Node::RelationalExpr::GreaterThanEqual* op) { return generate_operation(operation::greater_equal, expr, *op->lhs, *op->rhs); }
             }, *node);
         },
-        [this](const Node::EqlExpr* node) {
+        [this, &expr](const Node::EqlExpr* node) {
             return std::visit(overloaded{
-                [this](const Node::EqualityExpr::Equal* op) { return generate_operation(operation::equal, *op->lhs, *op->rhs); },
-                [this](const Node::EqualityExpr::NotEqual* op) { return generate_operation(operation::not_equal, *op->lhs, *op->rhs); }
+                [this, &expr](const Node::EqualityExpr::Equal* op) { return generate_operation(operation::equal, expr, *op->lhs, *op->rhs); },
+                [this, &expr](const Node::EqualityExpr::NotEqual* op) { return generate_operation(operation::not_equal, expr, *op->lhs, *op->rhs); }
             }, *node);
         }
     }, expr.expr);
 }
 
-ir::operand ir_generator::generate_term(const Node::Term& term)
+ir_generator::typed_operand ir_generator::generate_term(const Node::Term& term)
 {
     return std::visit(overloaded{
-        [](const Node::IntLiteral* node) -> ir::operand {
+        [](const Node::IntLiteral* node) -> typed_operand {
             // The parser has already checked that the number fits
             const std::string digits = node->intLit.value().value();
             int64_t number = 0;
             std::from_chars(digits.data(), digits.data() + digits.size(), number);
-            return number;
+            return { .operand = number, .type = ir::type::integer };
         },
-        [this](const Node::Identifier* node) -> ir::operand {
+        [](const Node::FloatLiteral* node) -> typed_operand {
+            return { .operand = node->value, .type = ir::type::floating };
+        },
+        [](const Node::BoolLiteral* node) -> typed_operand {
+            return { .operand = node->value, .type = ir::type::boolean };
+        },
+        [this](const Node::Identifier* node) -> typed_operand {
             const std::string name = node->identifier.value().value();
             const variable* found = find_variable(name);
             if (found == nullptr)
             {
                 m_error_handler << make_error(node->identifier, "Undeclared variable ", name, ".");
-                return int64_t{0};
+                return { .operand = int64_t{0}, .type = {} };
             }
-            const auto result = create_value();
+            const auto result = create_value(found->type.value_or(ir::type::integer));
             add(ir::load{ .result = result, .from = found->slot });
-            return result;
+            return { .operand = result, .type = found->type };
         },
-        [this](const Node::TermParen* node) -> ir::operand { return generate_expr(*node->expr); }
+        [this](const Node::TermParen* node) { return generate_expr(*node->expr); }
     }, term);
 }
 
-ir::operand ir_generator::generate_operation(ir::operation op, const Node::Expr& lhs, const Node::Expr& rhs)
+ir_generator::typed_operand ir_generator::generate_operation(ir::operation op, const Node::Expr& expr,
+                                                             const Node::Expr& lhs, const Node::Expr& rhs)
 {
     const auto left = generate_expr(lhs);
     const auto right = generate_expr(rhs);
-    const auto result = create_value();
-    add(ir::binary{ .result = result, .op = op, .lhs = left, .rhs = right });
-    return result;
+    if (!left.type.has_value() || !right.type.has_value())
+    {
+        return { .operand = int64_t{0}, .type = {} };
+    }
+
+    if (left.type != right.type)
+    {
+        std::string hint;
+        if (left.type == ir::type::floating || right.type == ir::type::floating)
+        {
+            hint = float_hint(left.type == ir::type::floating ? right.operand : left.operand);
+        }
+        m_error_handler << make_error(expr.position, "Can't use " + symbol(op) + " with " + a_type(left.type.value())
+            + " and " + a_type(right.type.value()) + "." + hint);
+        return { .operand = int64_t{0}, .type = {} };
+    }
+    const bool works_on_bools = op == ir::operation::equal || op == ir::operation::not_equal;
+    if (left.type == ir::type::boolean && !works_on_bools)
+    {
+        m_error_handler << make_error(expr.position, "Can't use " + symbol(op) + " with bools.");
+        return { .operand = int64_t{0}, .type = {} };
+    }
+
+    const auto type = ir::is_comparison(op) ? ir::type::boolean : left.type.value();
+    const auto result = create_value(type);
+    add(ir::binary{ .result = result, .op = op, .lhs = left.operand, .rhs = right.operand });
+    return { .operand = result, .type = type };
+}
+
+ir::operand ir_generator::generate_condition(const Node::Expr& expr)
+{
+    const auto condition = generate_expr(expr);
+    if (condition.type == ir::type::floating)
+    {
+        m_error_handler << make_error(expr.position, "A condition can't be a float. Compare it with something instead.");
+    }
+    return condition.operand;
+}
+
+ir::operand ir_generator::generate_result(const Node::Expr& expr)
+{
+    const auto result = generate_expr(expr);
+    if (result.type == ir::type::floating)
+    {
+        m_error_handler << make_error(expr.position, "A program can't return a float, because its exit code is a whole number.");
+    }
+    if (result.type == ir::type::boolean)
+    {
+        const auto exit_code = create_value(ir::type::integer);
+        add(ir::convert{ .result = exit_code, .from = result.operand });
+        return exit_code;
+    }
+    return result.operand;
+}
+
+std::optional<ir::type> ir_generator::find_type(const Token& name)
+{
+    const std::string wanted = name.value().value();
+    for (const auto type : { ir::type::integer, ir::type::floating, ir::type::boolean })
+    {
+        if (ir::type_name(type) == wanted)
+        {
+            return type;
+        }
+    }
+    m_error_handler << make_error(name, "Unknown type ", wanted, ". The types are int, float and bool.");
+    return {};
+}
+
+void ir_generator::check_fits(const std::string& name, std::optional<ir::type> type, const typed_operand& value,
+                              const Node::Expr& expr)
+{
+    if (type.has_value() && value.type.has_value() && type != value.type)
+    {
+        const std::string hint = type == ir::type::floating ? float_hint(value.operand) : "";
+        m_error_handler << make_error(expr.position, "Can't put " + a_type(value.type.value()) + " in " + name
+            + ", which is " + a_type(type.value()) + "." + hint);
+    }
 }
 
 const ir_generator::variable* ir_generator::find_variable(const std::string& name) const
@@ -259,9 +384,9 @@ void ir_generator::continue_in(ir::block_id block)
     m_block_order.push_back(block);
 }
 
-ir::value_id ir_generator::create_value()
+ir::value_id ir_generator::create_value(ir::type type)
 {
-    m_function.values.push_back(ir::type::integer);
+    m_function.values.push_back(type);
     return { m_function.values.size() - 1 };
 }
 

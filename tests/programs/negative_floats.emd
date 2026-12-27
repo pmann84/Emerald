@@ -1,0 +1,8 @@
+# expect-exit: 7
+
+def negative = 0.0 - 2.5;
+mut score = 0;
+if (negative < 0.0)            { score = score + 1; }
+if (negative * negative == 6.25) { score = score + 2; }
+if (negative / 2.0 >= 0.0 - 1.25) { score = score + 4; }
+return score;

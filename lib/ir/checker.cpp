@@ -41,19 +41,42 @@ namespace {
 
         void operator()(const load& step)
         {
-            use(step.from);
-            set(step.result);
+            if (use(step.from))
+            {
+                set(step.result, m_function.slots[step.from.index].kind);
+            }
         }
         void operator()(const store& step)
         {
-            use(step.from);
-            use(step.to);
+            const auto from = use(step.from);
+            if (use(step.to) && from.has_value() && from != m_function.slots[step.to.index].kind)
+            {
+                report_in_block("stores the wrong type");
+            }
         }
         void operator()(const binary& step)
         {
-            use(step.lhs);
-            use(step.rhs);
-            set(step.result);
+            const auto lhs = use(step.lhs);
+            const auto rhs = use(step.rhs);
+            if (lhs.has_value() && rhs.has_value())
+            {
+                const bool only_equality = lhs == type::boolean
+                    && step.op != operation::equal && step.op != operation::not_equal;
+                if (lhs != rhs || only_equality)
+                {
+                    report_in_block("uses the wrong types together");
+                }
+                set(step.result, is_comparison(step.op) ? type::boolean : lhs.value());
+            }
+        }
+        void operator()(const convert& step)
+        {
+            const auto from = use(step.from);
+            if (from.has_value() && from != type::boolean)
+            {
+                report_in_block("converts the wrong type");
+            }
+            set(step.result, type::integer);
         }
         void operator()(const jump& end)
         {
@@ -61,22 +84,32 @@ namespace {
         }
         void operator()(const branch& end)
         {
-            use(end.condition);
+            if (use(end.condition) == type::floating)
+            {
+                report_in_block("branches on the wrong type");
+            }
             use(end.if_true);
             use(end.if_false);
         }
         void operator()(const leave& end)
         {
-            use(end.result);
+            const auto result = use(end.result);
+            if (result.has_value() && result != m_function.result)
+            {
+                report_in_block("returns the wrong type");
+            }
         }
 
     private:
-        void use(slot_id slot)
+        // Returns false if there is no such slot
+        bool use(slot_id slot)
         {
-            if (slot.index >= m_function.slots.size())
+            const bool exists = slot.index < m_function.slots.size();
+            if (!exists)
             {
                 report_in_block("uses a slot that doesn't exist");
             }
+            return exists;
         }
         void use(block_id block)
         {
@@ -85,40 +118,43 @@ namespace {
                 report_in_block("goes to a block that doesn't exist");
             }
         }
-        void use(const operand& operand)
+        // Returns the type, or nothing if there is no such value
+        std::optional<type> use(const operand& operand)
         {
-            const auto* value = std::get_if<value_id>(&operand);
-            if (value == nullptr)
+            if (const auto* value = std::get_if<value_id>(&operand))
             {
-                return;
+                if (value->index >= m_set_in.size())
+                {
+                    report_in_block("uses a value that doesn't exist");
+                    return {};
+                }
+                if (!m_set_in[value->index].has_value())
+                {
+                    report_in_block("uses " + value_name(*value) + " before it is set");
+                }
+                else if (m_set_in[value->index] != m_block)
+                {
+                    report_in_block("uses " + value_name(*value) + ", which was set in another block");
+                }
             }
-            if (value->index >= m_set_in.size())
-            {
-                report_in_block("uses a value that doesn't exist");
-            }
-            else if (!m_set_in[value->index].has_value())
-            {
-                report_in_block("uses " + value_name(*value) + " before it is set");
-            }
-            else if (m_set_in[value->index] != m_block)
-            {
-                report_in_block("uses " + value_name(*value) + ", which was set in another block");
-            }
+            return type_of(m_function, operand);
         }
-        void set(value_id value)
+        void set(value_id value, type kind)
         {
             if (value.index >= m_set_in.size())
             {
                 report_in_block("sets a value that doesn't exist");
+                return;
             }
-            else if (m_set_in[value.index].has_value())
+            if (m_set_in[value.index].has_value())
             {
                 report_in_block("sets " + value_name(value) + " twice");
             }
-            else
+            if (m_function.values[value.index] != kind)
             {
-                m_set_in[value.index] = m_block;
+                report_in_block("sets " + value_name(value) + " to the wrong type");
             }
+            m_set_in[value.index] = m_block;
         }
 
         void report(const std::string& problem)

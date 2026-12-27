@@ -1,0 +1,3 @@
+# expect-error: Ln 2:20: Can't put an int in price, which is a float. Write 3.0 to make it a float.
+def price: float = 3;
+return 0;

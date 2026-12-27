@@ -99,3 +99,61 @@ TEST(IrCheckerTests, TestEverythingMentionedMustExist)
         HasSubstr("uses a value that doesn't exist"),
         HasSubstr("goes to a block that doesn't exist")));
 }
+
+namespace
+{
+    // The problems in a main function that has a float slot, a bool slot and an int slot, and values of the same types
+    std::vector<std::string> problems_with_types(std::vector<ir::step> steps, ir::terminator end = leave_with_zero)
+    {
+        const std::vector types = { ir::type::floating, ir::type::boolean, ir::type::integer };
+        return ir::check({ .functions = { {
+            .name = "main",
+            .result = ir::type::integer,
+            .slots = { { "f", types[0] }, { "b", types[1] }, { "i", types[2] } },
+            .values = types,
+            .blocks = { { "start", std::move(steps), std::move(end) } }
+        } } });
+    }
+
+    constexpr ir::value_id float_value{ 0 };
+    constexpr ir::value_id bool_value{ 1 };
+    constexpr ir::value_id int_value{ 2 };
+    constexpr ir::slot_id float_slot{ 0 };
+}
+
+TEST(IrCheckerTests, TestCorrectTypesHaveNoProblems)
+{
+    EXPECT_THAT(problems_with_types({
+        { ir::binary{ float_value, ir::operation::add, 1.5, 2.5 } },
+        { ir::store{ float_slot, float_value } },
+        { ir::binary{ bool_value, ir::operation::less, float_value, 1.0 } },
+        { ir::convert{ int_value, bool_value } }
+    }, ir::leave{ int_value }), IsEmpty());
+}
+
+TEST(IrCheckerTests, TestSlotsOnlyHoldTheirType)
+{
+    EXPECT_THAT(problems_with_types({ { ir::store{ float_slot, int64_t{ 1 } } } }),
+                ElementsAre(HasSubstr("stores the wrong type")));
+    EXPECT_THAT(problems_with_types({ { ir::load{ int_value, float_slot } } }),
+                ElementsAre(HasSubstr("sets %3 to the wrong type")));
+}
+
+TEST(IrCheckerTests, TestOperationsNeedMatchingTypes)
+{
+    EXPECT_THAT(problems_with_types({ { ir::binary{ float_value, ir::operation::add, 1.5, int64_t{ 1 } } } }),
+                ElementsAre(HasSubstr("uses the wrong types together")));
+    EXPECT_THAT(problems_with_types({ { ir::binary{ bool_value, ir::operation::add, true, true } } }),
+                testing::Contains(HasSubstr("uses the wrong types together")));
+    EXPECT_THAT(problems_with_types({ { ir::binary{ int_value, ir::operation::less, int64_t{ 1 }, int64_t{ 2 } } } }),
+                ElementsAre(HasSubstr("sets %3 to the wrong type")));
+}
+
+TEST(IrCheckerTests, TestOtherStepsNeedTheRightType)
+{
+    EXPECT_THAT(problems_with_types({ { ir::convert{ int_value, 1.5 } } }),
+                ElementsAre(HasSubstr("converts the wrong type")));
+    EXPECT_THAT(problems_with_types({}, ir::branch{ 1.5, { 0 }, { 0 } }),
+                ElementsAre(HasSubstr("branches on the wrong type")));
+    EXPECT_THAT(problems_with_types({}, ir::leave{ true }), ElementsAre(HasSubstr("returns the wrong type")));
+}

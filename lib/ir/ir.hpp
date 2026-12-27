@@ -13,7 +13,9 @@ namespace ir
 {
     enum class type
     {
-        integer // 64-bit and signed
+        integer, // 64-bit and signed
+        floating, // 64-bit
+        boolean
     };
 
     // These name things in a function by their position in its lists
@@ -21,8 +23,8 @@ namespace ir
     struct value_id { size_t index; };
     struct block_id { size_t index; };
 
-    // Something a step can read: a number, or the result of an earlier step
-    using operand = std::variant<int64_t, value_id>;
+    // Something a step can read: a number, true or false, or the result of an earlier step
+    using operand = std::variant<int64_t, double, bool, value_id>;
 
     enum class operation
     {
@@ -52,7 +54,7 @@ namespace ir
         operand from;
     };
 
-    // Works out a new value from two others. Comparisons give 1 for true and 0 for false
+    // Works out a new value from two others of the same type. Comparisons give a boolean
     struct binary
     {
         value_id result;
@@ -61,7 +63,14 @@ namespace ir
         operand rhs;
     };
 
-    using instruction = std::variant<load, store, binary>;
+    // Turns a boolean into an integer, which is 1 for true and 0 for false
+    struct convert
+    {
+        value_id result;
+        operand from;
+    };
+
+    using instruction = std::variant<load, store, binary, convert>;
 
     // An instruction, and the line of the source it came from, or 0 if it didn't come from one
     struct step
@@ -76,7 +85,7 @@ namespace ir
         block_id to;
     };
 
-    // Goes to one block if the condition isn't 0, and to the other if it is
+    // Goes to one block if the condition is true or an integer other than 0, and to the other if not
     struct branch
     {
         operand condition;
@@ -121,4 +130,10 @@ namespace ir
     {
         std::vector<function> functions;
     };
+
+    // Whether an operation compares two values, instead of doing arithmetic
+    bool is_comparison(operation op);
+
+    // The type of something that a step in the function reads. If it is a value, it has to exist
+    type type_of(const function& function, const operand& operand);
 }

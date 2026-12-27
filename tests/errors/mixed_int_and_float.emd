@@ -1,0 +1,3 @@
+# expect-error: Ln 3:14: Can't use * with a float and an int. Write 2.0 to make it a float.
+def price = 1.5;
+return price * 2 < 4.0;

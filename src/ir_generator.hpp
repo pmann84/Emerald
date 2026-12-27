@@ -24,6 +24,14 @@ private:
         std::string name;
         ir::slot_id slot;
         bool can_change = false;
+        std::optional<ir::type> type; // nothing if a mistake means that we can't tell
+    };
+
+    // The result of an expression
+    struct typed_operand
+    {
+        ir::operand operand;
+        std::optional<ir::type> type; // nothing if a mistake in it has been reported
     };
 
     void generate_statement(const Node::Stmt& statement);
@@ -36,9 +44,17 @@ private:
                          const std::optional<Node::IfPredicate*>& otherwise, ir::block_id done);
     void generate_scope(const Node::Scope& scope);
 
-    ir::operand generate_expr(const Node::Expr& expr);
-    ir::operand generate_term(const Node::Term& term);
-    ir::operand generate_operation(ir::operation op, const Node::Expr& lhs, const Node::Expr& rhs);
+    typed_operand generate_expr(const Node::Expr& expr);
+    typed_operand generate_term(const Node::Term& term);
+    typed_operand generate_operation(ir::operation op, const Node::Expr& expr, const Node::Expr& lhs, const Node::Expr& rhs);
+    ir::operand generate_condition(const Node::Expr& expr);
+    // The exit code of the program
+    ir::operand generate_result(const Node::Expr& expr);
+
+    // Returns nothing if there is no such type
+    std::optional<ir::type> find_type(const Token& name);
+    // Reports an error if the variable can't hold the value
+    void check_fits(const std::string& name, std::optional<ir::type> type, const typed_operand& value, const Node::Expr& expr);
 
     // Returns nullptr if there is no such variable
     [[nodiscard]] const variable* find_variable(const std::string& name) const;
@@ -51,7 +67,7 @@ private:
     ir::block_id create_block(const std::string& label);
     // Every block is continued in once
     void continue_in(ir::block_id block);
-    ir::value_id create_value();
+    ir::value_id create_value(ir::type type);
     // Drops blocks that nothing goes to, such as the code after a return, and puts the rest in order
     void remove_unreachable_blocks();
 

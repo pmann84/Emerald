@@ -1,0 +1,3 @@
+# expect-error: Ln 2:8: Unknown type number. The types are int, float and bool.
+def a: number = 1;
+return a;

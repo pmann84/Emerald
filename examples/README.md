@@ -7,6 +7,7 @@ compiler.
 |---|---|
 | [comments.emd](comments.emd) | Single line and multi-line comments |
 | [variables.emd](variables.emd) | Creating fixed variables with `def`, and ones that can change with `mut` |
+| [types.emd](types.emd) | `int`, `float` and `bool`, worked out by the compiler or written after the name |
 | [arithmetic.emd](arithmetic.emd) | `+ - * /`, order of operations and negative numbers |
 | [scopes.emd](scopes.emd) | Inner scopes, and variables that hide outer ones |
 | [if_else.emd](if_else.emd) | Choosing between blocks with `if`, `else if` and `else` |

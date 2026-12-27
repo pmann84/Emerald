@@ -13,6 +13,16 @@ namespace Node {
         Token intLit;
     };
 
+    struct FloatLiteral
+    {
+        double value = 0;
+    };
+
+    struct BoolLiteral
+    {
+        bool value = false;
+    };
+
     struct Identifier
     {
         Token identifier;
@@ -77,11 +87,12 @@ namespace Node {
         Expr* expr;
     };
 
-    using Term = std::variant<IntLiteral*, Identifier*, TermParen*>;
+    using Term = std::variant<IntLiteral*, FloatLiteral*, BoolLiteral*, Identifier*, TermParen*>;
 
     struct Expr
     {
         std::variant<Term*, BinExpr*, EqlExpr*, RelExpr*> expr;
+        Token::Info position; // of the operator if there is one, or else of where it starts
     };
 
     struct Scope;
@@ -100,6 +111,7 @@ namespace Node {
             Token identifier;
             Expr* expr = nullptr;
             bool can_change = false; // true for mut, and false for def
+            std::optional<Token> type; // the name of the type, if it is written out
         };
 
         struct Assign

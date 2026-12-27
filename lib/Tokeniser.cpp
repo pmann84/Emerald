@@ -42,7 +42,9 @@ std::map<std::string, Token::Kind> Tokeniser::KeywordTokenMap = {
     {"if", Token::Kind::If},
     {"for", Token::Kind::For},
     {"else", Token::Kind::Else},
-    {"while", Token::Kind::While}
+    {"while", Token::Kind::While},
+    {"true", Token::Kind::True},
+    {"false", Token::Kind::False}
 };
 
 namespace {
@@ -104,7 +106,17 @@ TokenVector Tokeniser::tokenise()
             {
                 number += consume();
             }
-            tokens.push_back(makeToken(Token::Kind::IntLit, info, number));
+            // A dot only belongs to the number if there are digits after it
+            const bool isFloat = peek() == '.' && peek(1).has_value() && isDigit(peek(1).value());
+            if (isFloat)
+            {
+                number += consume();
+                while (peek().has_value() && isDigit(peek().value()))
+                {
+                    number += consume();
+                }
+            }
+            tokens.push_back(makeToken(isFloat ? Token::Kind::FloatLit : Token::Kind::IntLit, info, number));
         }
         else if (current == '#')
         {

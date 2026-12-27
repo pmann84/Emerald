@@ -37,7 +37,7 @@ start:
 
 loop:
     %1: int = load number
-    %2: int = less_equal %1, 3
+    %2: bool = less_equal %1, 3
     branch %2, body, done
 
 body:
@@ -72,15 +72,22 @@ Each step and each end of a block also remembers which line of the source it cam
 | `load` | Reads a slot |
 | `store` | Writes to a slot |
 | `add` `subtract` `multiply` `divide` | Arithmetic |
-| `equal` `not_equal` `less` `less_equal` `greater` `greater_equal` | Compares, giving 1 for true and 0 for false |
+| `equal` `not_equal` `less` `less_equal` `greater` `greater_equal` | Compares, giving a `bool` |
+| `convert` | Turns a `bool` into an `int`: 1 for true and 0 for false. Used when a program returns a `bool` |
 
 | End of a block | What it does |
 |---|---|
 | `jump` | Goes to a block |
-| `branch` | Goes to the first block if the condition isn't 0, and to the second if it is |
+| `branch` | Goes to the first block if the condition is true, or an `int` that isn't 0. Goes to the second if not |
 | `return` | Leaves the function. Leaving `main` ends the program |
 
-`int`, a signed 64-bit number, is the only type so far.
+Every slot and value has a type, and the checker makes sure that they fit together:
+
+| Type | What it holds |
+|---|---|
+| `int` | A signed 64-bit whole number |
+| `float` | A 64-bit number with a decimal point |
+| `bool` | `true` or `false` |
 
 ## The code
 
@@ -89,7 +96,7 @@ Each step and each end of a block also remembers which line of the source it cam
 | `lib/ir/ir.hpp` | The parts described above |
 | `lib/ir/printer.cpp` | Prints them |
 | `lib/ir/checker.cpp` | Finds mistakes that the compiler made while building them. It runs on every program |
-| `src/ir_generator.cpp` | Turns the syntax tree into the middle layer, and reports undeclared variables, repeated variables and changes to a `def` |
+| `src/ir_generator.cpp` | Turns the syntax tree into the middle layer, and reports undeclared variables, repeated variables, changes to a `def` and types that don't fit |
 | `src/nasm_backend.cpp` | Turns the middle layer into assembly for Linux and Windows |
 
 The backend is as simple as possible. Every slot and value lives on the stack, and each step loads what it needs into

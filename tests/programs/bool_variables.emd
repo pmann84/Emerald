@@ -1,0 +1,13 @@
+# expect-exit: 5
+
+# A bool keeps its type through a variable, a scope and a loop
+mut going: bool = true;
+mut count = 0;
+while (going) {
+    count = count + 1;
+    {
+        def going_on = count < 5;
+        going = going_on == true;
+    }
+}
+return count;

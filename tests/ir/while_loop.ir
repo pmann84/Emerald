@@ -9,7 +9,7 @@ start:
 
 loop:
     %1: int = load number
-    %2: int = less_equal %1, 3
+    %2: bool = less_equal %1, 3
     branch %2, body, done
 
 body:

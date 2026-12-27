@@ -1,0 +1,18 @@
+fn main() -> int {
+    slot half: float
+    slot whole: float
+    slot same: bool
+
+start:
+    store half, 0.5
+    store whole, 2.0
+    %1: float = load half
+    %2: float = multiply %1, 4.0
+    %3: float = load whole
+    %4: bool = equal %2, %3
+    store same, %4
+    store same, false
+    %5: bool = load same
+    %6: int = convert %5
+    return %6
+}
