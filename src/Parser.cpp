@@ -6,32 +6,32 @@
 Parser::Parser(std::vector<Token> tokens, ErrorHandler& errorHandler) :
     m_tokens(std::move(tokens)),
     m_allocator(1024 * 1024),
-    m_errorHandler(errorHandler)
+    m_error_handler(errorHandler)
 {
 }
 
 std::optional<Token> Parser::peek(size_t offset) const
 {
-    if (m_tokenPos + offset >= m_tokens.size())
+    if (m_token_pos + offset >= m_tokens.size())
     {
         return {};
     }
-    return m_tokens.at(m_tokenPos + offset);
+    return m_tokens.at(m_token_pos + offset);
 }
 
-bool Parser::nextIs(Token::Kind kind, size_t offset) const
+bool Parser::next_is(Token::Kind kind, size_t offset) const
 {
-    return m_tokenPos + offset < m_tokens.size() && m_tokens[m_tokenPos + offset].kind() == kind;
+    return m_token_pos + offset < m_tokens.size() && m_tokens[m_token_pos + offset].kind() == kind;
 }
 
 Token Parser::consume()
 {
-    return m_tokens.at(m_tokenPos++);
+    return m_tokens.at(m_token_pos++);
 }
 
-std::optional<Token> Parser::tryConsume(Token::Kind kind)
+std::optional<Token> Parser::try_consume(Token::Kind kind)
 {
-    if (nextIs(kind))
+    if (next_is(kind))
     {
         return consume();
     }
@@ -40,34 +40,34 @@ std::optional<Token> Parser::tryConsume(Token::Kind kind)
 
 void Parser::expect(Token::Kind kind, const std::string& error)
 {
-    if (!tryConsume(kind))
+    if (!try_consume(kind))
     {
-        failAt(m_tokens.at(m_tokenPos > 0 ? m_tokenPos - 1 : 0), error);
+        fail_at(m_tokens.at(m_token_pos > 0 ? m_token_pos - 1 : 0), error);
     }
 }
 
 void Parser::fail(const std::string& message)
 {
     const auto next = peek();
-    failAt(next.has_value() ? next.value() : m_tokens.back(), message);
+    fail_at(next.has_value() ? next.value() : m_tokens.back(), message);
 }
 
-void Parser::failAt(const Token& token, const std::string& message)
+void Parser::fail_at(const Token& token, const std::string& message)
 {
-    m_errorHandler << makeError(token.info().value_or(Token::Info{}), message);
+    m_error_handler << make_error(token, message);
     throw ParseFailure{};
 }
 
-void Parser::skipStatement()
+void Parser::skip_statement()
 {
     size_t depth = 0;
     while (peek().has_value())
     {
-        if (nextIs(Token::Kind::OpenCurly))
+        if (next_is(Token::Kind::OpenCurly))
         {
             depth++;
         }
-        else if (nextIs(Token::Kind::CloseCurly))
+        else if (next_is(Token::Kind::CloseCurly))
         {
             if (depth == 0)
             {
@@ -75,13 +75,13 @@ void Parser::skipStatement()
                 return;
             }
             depth--;
-            if (depth == 0 && !nextIs(Token::Kind::Else, 1))
+            if (depth == 0 && !next_is(Token::Kind::Else, 1))
             {
                 consume();
                 return;
             }
         }
-        else if (nextIs(Token::Kind::SemiColon) && depth == 0)
+        else if (next_is(Token::Kind::SemiColon) && depth == 0)
         {
             consume();
             return;
@@ -92,15 +92,15 @@ void Parser::skipStatement()
 
 Node::Program Parser::parse()
 {
-    m_tokenPos = 0;
+    m_token_pos = 0;
     Node::Program program;
     while (peek().has_value())
     {
-        if (nextIs(Token::Kind::CloseCurly))
+        if (next_is(Token::Kind::CloseCurly))
         {
-            m_errorHandler << makeError(consume().info().value_or(Token::Info{}), "Unexpected }.");
+            m_error_handler << make_error(consume(), "Unexpected }.");
         }
-        else if (const auto statement = parseStatementOrSkip())
+        else if (const auto statement = parse_statement_or_skip())
         {
             program.statements.push_back(statement.value());
         }
@@ -108,30 +108,30 @@ Node::Program Parser::parse()
     return program;
 }
 
-std::optional<Node::Stmt*> Parser::parseStatementOrSkip()
+std::optional<Node::Stmt*> Parser::parse_statement_or_skip()
 {
-    const size_t start = m_tokenPos;
+    const size_t start = m_token_pos;
     try
     {
-        return parseStatement();
+        return parse_statement();
     }
     catch (const ParseFailure&)
     {
         // A missing semicolon is noticed after a complete statement, so when the next token is on a
         // later line it starts a new statement and must not be skipped
-        const bool startsNewLine = m_tokenPos > start && peek().has_value()
-            && peek()->info()->Line > m_tokens[m_tokenPos - 1].info()->Line;
+        const bool startsNewLine = m_token_pos > start && peek().has_value()
+            && peek()->info()->Line > m_tokens[m_token_pos - 1].info()->Line;
         if (!startsNewLine)
         {
-            skipStatement();
+            skip_statement();
         }
         return {};
     }
 }
 
-Node::Expr* Parser::parseExpr(const std::string& error, int minPrecedence)
+Node::Expr* Parser::parse_expr(const std::string& error, int min_precedence)
 {
-    const auto firstTerm = parseTerm();
+    const auto firstTerm = parse_term();
     if (!firstTerm.has_value())
     {
         fail(error);
@@ -140,133 +140,145 @@ Node::Expr* Parser::parseExpr(const std::string& error, int minPrecedence)
     auto* lhs = m_allocator.alloc<Node::Expr>(firstTerm.value());
     while (peek().has_value())
     {
-        const auto precedence = binaryPrecedence(peek()->kind());
-        if (!precedence.has_value() || precedence.value() < minPrecedence)
+        const auto precedence = peek()->binary_precedence();
+        if (!precedence.has_value() || precedence.value() < min_precedence)
         {
             break;
         }
 
         const Token op = consume();
-        auto* rhs = parseExpr("Expected an expression after the operator.", precedence.value() + 1);
+        auto* rhs = parse_expr("Expected an expression after the operator.", precedence.value() + 1);
 
-        Node::BinExpr* binary = nullptr;
-        switch (op.kind())
-        {
-            case Token::Kind::Plus:
-                binary = m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Add>(lhs, rhs));
-                break;
-            case Token::Kind::Minus:
-                binary = m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Minus>(lhs, rhs));
-                break;
-            case Token::Kind::Asterisk:
-                binary = m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Multiply>(lhs, rhs));
-                break;
-            case Token::Kind::ForwardSlash:
-                binary = m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Divide>(lhs, rhs));
-                break;
-            default:
-                failAt(op, "Unknown operator.");
-        }
-        lhs = m_allocator.alloc<Node::Expr>(binary);
+        lhs = make_operation(op, lhs, rhs);
     }
     return lhs;
 }
 
-Node::Stmt* Parser::parseStatement()
+Node::Expr* Parser::make_operation(const Token& op, Node::Expr* lhs, Node::Expr* rhs)
 {
-    if (tryConsume(Token::Kind::Return))
+    switch (op.kind())
     {
-        auto* expr = parseExpr("Invalid expression after return.");
+        case Token::Kind::Plus:
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Add>(lhs, rhs)));
+        case Token::Kind::Minus:
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Minus>(lhs, rhs)));
+        case Token::Kind::Asterisk:
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Multiply>(lhs, rhs)));
+        case Token::Kind::ForwardSlash:
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Divide>(lhs, rhs)));
+        case Token::Kind::LessThan:
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::LessThan>(lhs, rhs)));
+        case Token::Kind::GreaterThan:
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::GreaterThan>(lhs, rhs)));
+        case Token::Kind::LessThanEquals:
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::LessThanEqual>(lhs, rhs)));
+        case Token::Kind::GreaterThanEquals:
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::GreaterThanEqual>(lhs, rhs)));
+        case Token::Kind::EqualsEquals:
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::EqlExpr>(m_allocator.alloc<Node::EqualityExpr::Equal>(lhs, rhs)));
+        case Token::Kind::NotEquals:
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::EqlExpr>(m_allocator.alloc<Node::EqualityExpr::NotEqual>(lhs, rhs)));
+        default:
+            fail_at(op, "Unknown operator.");
+    }
+}
+
+Node::Stmt* Parser::parse_statement()
+{
+    if (try_consume(Token::Kind::Return))
+    {
+        auto* expr = parse_expr("Invalid expression after return.");
         expect(Token::Kind::SemiColon, "Expected ; after expression.");
         return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Return>(expr));
     }
 
-    if (tryConsume(Token::Kind::Let))
+    if (try_consume(Token::Kind::Let))
     {
-        const auto identifier = tryConsume(Token::Kind::Identifier);
+        const auto identifier = try_consume(Token::Kind::Identifier);
         if (!identifier.has_value())
         {
             fail("Expected a variable name after let.");
         }
         expect(Token::Kind::Equals, "Expected = after variable name.");
-        auto* expr = parseExpr("Invalid expression in variable definition.");
+        auto* expr = parse_expr("Invalid expression in variable definition.");
         expect(Token::Kind::SemiColon, "Expected ; after expression.");
         return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Let>(identifier.value(), expr));
     }
 
-    if (nextIs(Token::Kind::Identifier) && nextIs(Token::Kind::Equals, 1))
+    if (next_is(Token::Kind::Identifier) && next_is(Token::Kind::Equals, 1))
     {
         const Token identifier = consume();
         consume(); // consume equals
-        auto* expr = parseExpr("Invalid expression in variable assignment.");
+        auto* expr = parse_expr("Invalid expression in variable assignment.");
         expect(Token::Kind::SemiColon, "Expected ; after expression.");
         return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Assign>(identifier, expr));
     }
 
-    if (nextIs(Token::Kind::OpenCurly))
+    if (next_is(Token::Kind::OpenCurly))
     {
-        return m_allocator.alloc<Node::Stmt>(parseScope());
+        return m_allocator.alloc<Node::Stmt>(parse_scope());
     }
 
-    if (tryConsume(Token::Kind::If))
+    if (try_consume(Token::Kind::If))
     {
-        auto* condition = parseCondition();
-        auto* scope = parseScope();
-        const auto predicate = parseIfPredicate();
+        auto* condition = parse_condition("if");
+        auto* scope = parse_scope();
+        const auto predicate = parse_if_predicate();
         return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::If>(condition, scope, predicate));
     }
 
-    if (nextIs(Token::Kind::While))
+    if (try_consume(Token::Kind::While))
     {
-        // TODO: Parse while statement
-        fail("while loops are not supported yet.");
+        auto* condition = parse_condition("while");
+        auto* scope = parse_scope();
+        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::While>(condition, scope));
     }
 
     fail("Invalid statement.");
 }
 
-std::optional<Node::Term*> Parser::parseTerm()
+std::optional<Node::Term*> Parser::parse_term()
 {
-    if (const auto intLit = tryConsume(Token::Kind::IntLit))
+    if (const auto intLit = try_consume(Token::Kind::IntLit))
     {
         const std::string digits = intLit->value().value();
         int64_t value = 0;
         if (std::from_chars(digits.data(), digits.data() + digits.size(), value).ec != std::errc{})
         {
-            failAt(intLit.value(), "Number " + digits + " is too big.");
+            fail_at(intLit.value(), "Number " + digits + " is too big.");
         }
         return m_allocator.alloc<Node::Term>(m_allocator.alloc<Node::IntLiteral>(intLit.value()));
     }
 
-    if (const auto identifier = tryConsume(Token::Kind::Identifier))
+    if (const auto identifier = try_consume(Token::Kind::Identifier))
     {
         return m_allocator.alloc<Node::Term>(m_allocator.alloc<Node::Identifier>(identifier.value()));
     }
 
-    if (tryConsume(Token::Kind::OpenParen))
+    if (try_consume(Token::Kind::OpenParen))
     {
-        auto* expr = parseExpr("Expected expression after open parenthesis.");
+        auto* expr = parse_expr("Expected expression after open parenthesis.");
         expect(Token::Kind::CloseParen, "Expected close parenthesis.");
         return m_allocator.alloc<Node::Term>(m_allocator.alloc<Node::TermParen>(expr));
     }
     return {};
 }
 
-Node::Expr* Parser::parseCondition()
+Node::Expr* Parser::parse_condition(const std::string& keyword)
 {
-    expect(Token::Kind::OpenParen, "Expected ( after if.");
-    auto* condition = parseExpr("Expected an expression in the if condition.");
-    expect(Token::Kind::CloseParen, "Expected ) after if expression.");
+    expect(Token::Kind::OpenParen, "Expected ( after " + keyword + ".");
+    auto* condition = parse_expr("Expected an expression in the " + keyword + " condition.");
+    expect(Token::Kind::CloseParen, "Expected ) after " + keyword + " expression.");
     return condition;
 }
 
-Node::Scope* Parser::parseScope()
+Node::Scope* Parser::parse_scope()
 {
     expect(Token::Kind::OpenCurly, "Expected {.");
     auto* scope = m_allocator.alloc<Node::Scope>();
-    while (peek().has_value() && !nextIs(Token::Kind::CloseCurly))
+    while (peek().has_value() && !next_is(Token::Kind::CloseCurly))
     {
-        if (const auto statement = parseStatementOrSkip())
+        if (const auto statement = parse_statement_or_skip())
         {
             scope->statements.push_back(statement.value());
         }
@@ -275,20 +287,20 @@ Node::Scope* Parser::parseScope()
     return scope;
 }
 
-std::optional<Node::IfPredicate*> Parser::parseIfPredicate()
+std::optional<Node::IfPredicate*> Parser::parse_if_predicate()
 {
-    if (!tryConsume(Token::Kind::Else))
+    if (!try_consume(Token::Kind::Else))
     {
         return {};
     }
 
-    if (tryConsume(Token::Kind::If))
+    if (try_consume(Token::Kind::If))
     {
-        auto* condition = parseCondition();
-        auto* scope = parseScope();
-        const auto predicate = parseIfPredicate();
+        auto* condition = parse_condition("if");
+        auto* scope = parse_scope();
+        const auto predicate = parse_if_predicate();
         return m_allocator.alloc<Node::IfPredicate>(
             m_allocator.alloc<Node::Statement::ElseIf>(condition, scope, predicate));
     }
-    return m_allocator.alloc<Node::IfPredicate>(m_allocator.alloc<Node::Statement::Else>(parseScope()));
+    return m_allocator.alloc<Node::IfPredicate>(m_allocator.alloc<Node::Statement::Else>(parse_scope()));
 }

@@ -35,9 +35,5 @@ function(add_program_tests PREFIX DIRECTORY)
 endfunction()
 
 add_program_tests(errors ${CMAKE_CURRENT_SOURCE_DIR}/errors)
-
-# The compiler can only build Linux programs until it uses LLVM
-if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    add_program_tests(examples ${PROJECT_SOURCE_DIR}/examples)
-    add_program_tests(programs ${CMAKE_CURRENT_SOURCE_DIR}/programs)
-endif ()
+add_program_tests(examples ${PROJECT_SOURCE_DIR}/examples)
+add_program_tests(programs ${CMAKE_CURRENT_SOURCE_DIR}/programs)

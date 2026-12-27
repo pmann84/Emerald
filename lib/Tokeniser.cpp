@@ -24,7 +24,15 @@ std::map<char, Token::Kind> Tokeniser::SymbolTokenMap = {
     {':', Token::Kind::Colon},
     {'\'', Token::Kind::SingleQuote},
     {'\"', Token::Kind::DoubleQuote},
-    {'|', Token::Kind::Pipe}
+    {'|', Token::Kind::Pipe},
+    {'!', Token::Kind::Exclamation}
+};
+
+std::map<std::string, Token::Kind> Tokeniser::TwoSymbolTokenMap = {
+    {"==", Token::Kind::EqualsEquals},
+    {"!=", Token::Kind::NotEquals},
+    {"<=", Token::Kind::LessThanEquals},
+    {">=", Token::Kind::GreaterThanEquals}
 };
 
 std::map<std::string, Token::Kind> Tokeniser::KeywordTokenMap = {
@@ -101,6 +109,12 @@ TokenVector Tokeniser::tokenise()
         {
             skipComment();
         }
+        else if (const auto symbols = TwoSymbolTokenMap.find(m_src.substr(m_srcPos, 2)); symbols != TwoSymbolTokenMap.end())
+        {
+            consume();
+            consume();
+            tokens.push_back(makeToken(symbols->second, info));
+        }
         else if (const auto symbol = SymbolTokenMap.find(current); symbol != SymbolTokenMap.end())
         {
             consume();
@@ -113,7 +127,7 @@ TokenVector Tokeniser::tokenise()
             {
                 character += consume();
             }
-            m_errorHandler << makeError(info, "Unexpected character '" + character + "'.");
+            m_errorHandler << make_error(info, "Unexpected character '" + character + "'.");
         }
     }
     return tokens;
@@ -146,7 +160,7 @@ void Tokeniser::skipComment()
         }
         consume();
     }
-    m_errorHandler << makeError(info, "Comment is never closed, expected *#.");
+    m_errorHandler << make_error(info, "Comment is never closed, expected *#.");
 }
 
 std::optional<char> Tokeniser::peek(size_t offset) const

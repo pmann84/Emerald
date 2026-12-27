@@ -1,4 +1,4 @@
-# expect-exit: 47
+# expect-exit: 58
 
 let x = (10 - 2 #* weird intra-line comment... *#* 3) / 2; # 2
 let x2 = 0; # I can comment stuff here - change this to 1 to execute the if (x2) block
@@ -15,10 +15,13 @@ if (x2) {
     x = 43;
 }
 
+while (x2 <= 10) {
+    x2 = x2 + 1;
+}
 #*
     Here is a multi line comment with
     some interesting info about the code
     that we probably don't need!
 *#
-let y = x + 5;
+let y = x + x2 + 5;
 return y;

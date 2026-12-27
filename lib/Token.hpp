@@ -32,6 +32,8 @@ public:
         OpenSquare,
         CloseSquare,
         Equals,
+        EqualsEquals,
+        NotEquals,
         Plus,
         Asterisk,
         Minus,
@@ -39,6 +41,8 @@ public:
         BackSlash,
         LessThan,
         GreaterThan,
+        LessThanEquals,
+        GreaterThanEquals,
         Hash,
         SemiColon,
         Dot,
@@ -48,6 +52,7 @@ public:
         DoubleQuote,
         Pipe,
         Comment,
+        Exclamation,
         Unexpected
     };
 
@@ -56,6 +61,30 @@ public:
     [[nodiscard]] Kind kind() const { return m_kind; }
     [[nodiscard]] std::optional<Info> info() const { return m_info; }
     [[nodiscard]] std::optional<std::string> value() const { return m_value; }
+
+    // How tightly an operator binds, or nothing if this isn't an operator between two values
+    [[nodiscard]] std::optional<uint8_t> binary_precedence() const
+    {
+        switch (kind())
+        {
+            case Kind::EqualsEquals:
+            case Kind::NotEquals:
+                return 0;
+            case Kind::LessThan:
+            case Kind::GreaterThan:
+            case Kind::LessThanEquals:
+            case Kind::GreaterThanEquals:
+                return 1;
+            case Kind::Minus:
+            case Kind::Plus:
+                return 2;
+            case Kind::Asterisk:
+            case Kind::ForwardSlash:
+                return 3;
+            default:
+                return {};
+        }
+    }
 
 private:
     Kind m_kind;
@@ -73,19 +102,4 @@ inline Token makeToken(Token::Kind kind, std::optional<Token::Info> info, std::o
 inline Token makeToken(Token::Kind kind, std::optional<Token::Info> info) {
     Token t(kind, info, {});
     return t;
-}
-
-inline std::optional<uint8_t> binaryPrecedence(Token::Kind kind)
-{
-    switch (kind)
-    {
-        case Token::Kind::Minus:
-        case Token::Kind::Plus:
-            return 0;
-        case Token::Kind::Asterisk:
-        case Token::Kind::ForwardSlash:
-            return 1;
-        default:
-            return {};
-    }
 }

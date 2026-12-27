@@ -1,13 +1,13 @@
 # Emerald tests
 
-| Where | What it checks | Runs on |
-|---|---|---|
-| `tokeniserTests.cpp` | How source text is split into tokens | Linux and Windows |
-| [`errors`](errors) | Broken programs give one clear error in the right place | Linux and Windows |
-| [`programs`](programs) | Programs that once went wrong still give the right answer | Linux |
-| [`../examples`](../examples) | Every example still works | Linux |
+| Where | What it checks |
+|---|---|
+| `tokeniserTests.cpp` | How source text is split into tokens |
+| [`errors`](errors) | Broken programs give one clear error in the right place |
+| [`programs`](programs) | Programs that once went wrong still give the right answer |
+| [`../examples`](../examples) | Every example still works |
 
-The last two run on Linux only, because the compiler can't make Windows programs yet.
+They all run on both Linux and Windows.
 
 ## Running them
 

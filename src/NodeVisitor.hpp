@@ -1,7 +1,6 @@
 #pragma once
 
 #include <string>
-#include <sstream>
 #include <algorithm>
 #include "Nodes.hpp"
 
@@ -14,8 +13,8 @@ public:
 
 protected:
     Generator& generator() { return m_generator; }
-    std::stringstream& output() { return m_generator.output(); }
-    std::vector<Variable>& variables() { return m_generator.variables(); }
+    assembly_builder& output() { return m_generator.output(); }
+    std::vector<variable>& variables() { return m_generator.variables(); }
     ErrorHandler& errors() { return m_generator.errors(); }
     std::vector<size_t>& scopes() { return m_generator.scopes(); }
     size_t stackLocation() { return m_generator.stackLocation(); }
@@ -32,26 +31,26 @@ public:
     void operator()(const Node::Identifier* indentExpr)
     {
         const std::string identifier = indentExpr->identifier.value().value();
-        const Variable* variable = generator().findVariable(identifier);
-        if (variable == nullptr)
+        const variable* found = generator().find_variable(identifier);
+        if (found == nullptr)
         {
-            errors() << makeError(indentExpr->identifier.info().value(), "Undeclared variable " + identifier + ".");
+            errors() << make_error(indentExpr->identifier, "Undeclared variable ", identifier, ".");
             return;
         }
 
-        const auto offset = generator().stackLocation() - variable->stackPosition - 1;
+        const auto offset = generator().stackLocation() - found->stackPosition - 1;
         // This pushes a copy of the item in rsp + offset to the top of the stack.
         // We * 8 here because it's the size in bytes (64bit -> 8, 32bit -> 4)
         generator().push("QWORD [rsp + " + std::to_string(offset * 8) + "]");
     }
     void operator()(const Node::IntLiteral* intLitExpr)
     {
-        output() << "\tmov rax, " << intLitExpr->intLit.value().value() << "\n";
+        output().move("rax", intLitExpr->intLit.value().value());
         generator().push("rax");
     }
     void operator()(const Node::TermParen* parenTerm)
     {
-        generator().generateExpr(parenTerm->expr);
+        generator().generate_expr(parenTerm->expr);
     }
 };
 
@@ -61,17 +60,17 @@ public:
     explicit ExprVisitor(Generator& generator): NodeVisitor(generator) {}
     void operator()(const Node::Term* term)
     {
-        generator().generateTerm(term);
+        generator().generate_term(term);
     }
     void operator()(const Node::BinExpr* binExpr)
     {
-        generator().generateBinExp(binExpr);
+        generator().generate_bin_exp(binExpr);
     }
     void operator()(const Node::RelExpr* relExpr) {
-        generator().generateRelExp(relExpr);
+        generator().generate_rel_exp(relExpr);
     }
     void operator()(const Node::EqlExpr* eqlExpr) {
-        generator().generateEqlExp(eqlExpr);
+        generator().generate_eql_exp(eqlExpr);
     }
 };
 
@@ -82,47 +81,45 @@ public:
     void operator()(const Node::BinaryExpr::Add* add)
     {
         // This pushes both onto the stop of the stack
-        generator().generateExpr(add->rhs);
-        generator().generateExpr(add->lhs);
+        generator().generate_expr(add->rhs);
+        generator().generate_expr(add->lhs);
 
         generator().pop("rax");
         generator().pop("rbx");
-        output() << "\tadd rax, rbx\n";
+        output().add("rax", "rbx");
         generator().push("rax");
     }
     void operator()(const Node::BinaryExpr::Multiply* mult)
     {
         // This pushes both onto the stop of the stack
-        generator().generateExpr(mult->rhs);
-        generator().generateExpr(mult->lhs);
+        generator().generate_expr(mult->rhs);
+        generator().generate_expr(mult->lhs);
 
         generator().pop("rax");
         generator().pop("rbx");
-        output() << "\timul rax, rbx\n";
+        output().mul("rax", "rbx");
         generator().push("rax");
     }
     void operator()(const Node::BinaryExpr::Minus* minus)
     {
         // This pushes both onto the stop of the stack
         // Need to do RHS first otherwise we are minus-ing in the wrong order (associativity and all that)
-        generator().generateExpr(minus->rhs);
-        generator().generateExpr(minus->lhs);
+        generator().generate_expr(minus->rhs);
+        generator().generate_expr(minus->lhs);
         generator().pop("rax");
         generator().pop("rbx");
-        output() << "\tsub rax, rbx\n";
+        output().sub("rax", "rbx");
         generator().push("rax");
     }
     void operator()(const Node::BinaryExpr::Divide* div)
     {
         // This pushes both onto the stop of the stack
-        generator().generateExpr(div->rhs);
-        generator().generateExpr(div->lhs);
+        generator().generate_expr(div->rhs);
+        generator().generate_expr(div->lhs);
 
         generator().pop("rax");
         generator().pop("rbx");
-        // cqo extends the sign of rax into rdx, which idiv reads as the top half of the number
-        output() << "\tcqo\n";
-        output() << "\tidiv rbx\n";
+        output().div("rbx");
         generator().push("rax");
     }
 };
@@ -141,64 +138,68 @@ public:
         auto it = std::find_if(
                 variables().begin() + offset,
                 variables().end(),
-                [&letStatement](const Variable& var) { return var.name == letStatement->identifier.value().value(); });
+                [&letStatement](const variable& var) { return var.name == letStatement->identifier.value().value(); });
         if (it != variables().end())
         {
-            std::stringstream errorSs;
-            errorSs << "Identifier " << letStatement->identifier.value().value() << " already used.";
-            const auto error = makeError(letStatement->identifier.info().value(), errorSs.str());
-            errors() << error;
+            errors() << make_error(letStatement->identifier, "Identifier ", letStatement->identifier.value().value(), " already used.");
         } else {
             // The variable only exists after its expression, so "let x = x;" uses an outer x
             const auto stackPosition = generator().stackLocation();
-            generator().generateExpr(letStatement->letExpr); // This inserts the variable onto the stack
+            generator().generate_expr(letStatement->letExpr); // This inserts the variable onto the stack
             variables().push_back({ .name = letStatement->identifier.value().value(), .stackPosition = stackPosition });
         }
     }
     void operator()(const Node::Statement::Assign* assignStatement) {
         const std::string identifier = assignStatement->identifier.value().value();
-        const Variable* variable = generator().findVariable(identifier);
-        if (variable == nullptr) {
-            errors() << makeError(assignStatement->identifier.info().value(), "Undeclared variable " + identifier + ".");
+        const variable* found = generator().find_variable(identifier);
+        if (found == nullptr) {
+            errors() << make_error(assignStatement->identifier, "Undeclared variable ", identifier, ".");
         } else {
-            generator().generateExpr(assignStatement->assignExpr); // This evaluates the expression onto the stack
+            generator().generate_expr(assignStatement->assignExpr); // This evaluates the expression onto the stack
             generator().pop("rax");
 
-            const auto offset = generator().stackLocation() - variable->stackPosition - 1;
-            generator().move("[rsp + " + std::to_string(offset * 8) + "]", "rax");
+            const auto offset = generator().stackLocation() - found->stackPosition - 1;
+            output().move("[rsp + " + std::to_string(offset * 8) + "]", "rax");
         }
     }
     void operator()(const Node::Statement::Return* returnStatement)
     {
-        generator().generateExpr(returnStatement->returnExpr);
-        output() << "\tmov rax, 60\n";
-        generator().pop("rdi");
-        output() << "\tsyscall\n";
+        generator().generate_expr(returnStatement->returnExpr);
+        generator().pop("rax");
+        output().exit_program();
     }
     void operator()(const Node::Scope* statementScope)
     {
-        generator().generateScope(statementScope);
+        generator().generate_scope(statementScope);
     }
     void operator()(const Node::Statement::If* ifStatement)
     {
         // Puts the result of the expr on the top of the stack
-        generator().generateExpr(ifStatement->expr);
+        generator().generate_expr(ifStatement->expr);
         // Pop the top of the stack (the result of the expr above) into rax
         generator().pop("rax");
-        const auto nextLabel = generator().createLabel();
-        const auto endLabel = generator().createLabel();
-        output() << "\tcmp rax, 0" << "; begin if" << "\n";
-        output() << "\tje " << nextLabel << "\n";
-        generator().generateScope(ifStatement->scope);
-        output() << "\tjmp " << endLabel << "; end if" << "\n";
-        output() << nextLabel << ":\n";
+        const auto nextLabel = generator().next_label();
+        const auto endLabel = generator().next_label();
+        output().compare_and_jump("rax", "0", nextLabel, "begin if");
+        generator().generate_scope(ifStatement->scope);
+        output().jump_to_label(endLabel, "end if");
+        output().write_label(nextLabel);
         if (ifStatement->pred.has_value()) {
-            generator().generateIfPredicate(ifStatement->pred.value(), endLabel);
+            generator().generate_if_predicate(ifStatement->pred.value(), endLabel);
         }
-        output() << endLabel << ": " << " ; end of if block" << "\n";
+        output().write_label(endLabel, "end of if block");
     }
     void operator()(const Node::Statement::While* whileStatement) {
-        // TODO: Generate asm for while statement
+        const auto whileLabel = generator().next_label();
+        const auto endLabel = generator().next_label();
+        // The condition is inside the loop, because it has to be worked out again every time round
+        output().write_label(whileLabel, "begin while");
+        generator().generate_expr(whileStatement->expr);
+        generator().pop("rax");
+        output().compare_and_jump("rax", "0", endLabel);
+        generator().generate_scope(whileStatement->scope);
+        output().jump_to_label(whileLabel);
+        output().write_label(endLabel, "end of while block");
     }
 };
 
@@ -212,22 +213,21 @@ public:
 
     void operator()(const Node::Statement::ElseIf* elseIfStatement) {
         // Puts the result of the expr on the top of the stack
-        generator().generateExpr(elseIfStatement->expr);
+        generator().generate_expr(elseIfStatement->expr);
         // Pop the top of the stack (the result of the expr above) into rax
         generator().pop("rax");
-        const auto nextLabel = generator().createLabel();
-        output() << "\tcmp rax, 0 " << "; begin else if" << "\n";
-        output() << "\tje " << nextLabel << "\n";
-        generator().generateScope(elseIfStatement->scope);
-        output() << "\tjmp " << m_endLabel << "; end else if" << "\n";
-        output() << nextLabel << ":\n";
+        const auto nextLabel = generator().next_label();
+        output().compare_and_jump("rax", "0", nextLabel, "begin else if");
+        generator().generate_scope(elseIfStatement->scope);
+        output().jump_to_label(m_endLabel, "end else if");
+        output().write_label(nextLabel);
         if (elseIfStatement->pred.has_value()) {
-            generator().generateIfPredicate(elseIfStatement->pred.value(), m_endLabel);
+            generator().generate_if_predicate(elseIfStatement->pred.value(), m_endLabel);
         }
     }
     void operator()(const Node::Statement::Else* elseStatement) {
-        output() << "\t; begin else\n";
-        generator().generateScope(elseStatement->scope);
+        output().write_comment_and_end_line("begin else");
+        generator().generate_scope(elseStatement->scope);
     }
 
 private:
@@ -238,16 +238,16 @@ class RelExprVisitor : public NodeVisitor {
 public:
     explicit RelExprVisitor(Generator& generator): NodeVisitor(generator) {}
     void operator()(const Node::RelationalExpr::LessThan* lessThanExpr) {
-        // TODO: Generate asm
+        generator().generate_comparison(lessThanExpr->lhs, lessThanExpr->rhs, "l");
     }
     void operator()(const Node::RelationalExpr::GreaterThan* greaterThanExpr) {
-        // TODO: Generate asm
+        generator().generate_comparison(greaterThanExpr->lhs, greaterThanExpr->rhs, "g");
     }
     void operator()(const Node::RelationalExpr::LessThanEqual* lessThanEqlExpr) {
-        // TODO: Generate asm
+        generator().generate_comparison(lessThanEqlExpr->lhs, lessThanEqlExpr->rhs, "le");
     }
     void operator()(const Node::RelationalExpr::GreaterThanEqual* greaterThanEqlExpr) {
-        // TODO: Generate asm
+        generator().generate_comparison(greaterThanEqlExpr->lhs, greaterThanEqlExpr->rhs, "ge");
     }
 };
 
@@ -255,9 +255,9 @@ class EqlExprVisitor : public NodeVisitor {
 public:
     explicit EqlExprVisitor(Generator& generator): NodeVisitor(generator) {}
     void operator()(const Node::EqualityExpr::Equal* eqlExpr) {
-        // TODO: Generate asm
+        generator().generate_comparison(eqlExpr->lhs, eqlExpr->rhs, "e");
     }
     void operator()(const Node::EqualityExpr::NotEqual* notEqlExpr) {
-        // TODO: Generate asm
+        generator().generate_comparison(notEqlExpr->lhs, notEqlExpr->rhs, "ne");
     }
 };

@@ -4,7 +4,7 @@
 #include <fstream>
 #include <iostream>
 
-Assembler::Assembler(const std::string& outName) : m_outName(outName)
+Assembler::Assembler(const std::string& outName, target target) : m_outName(outName), m_target(target)
 {
 }
 
@@ -24,5 +24,9 @@ bool Assembler::generate(const std::string& asmStr)
         }
     }
 
+    if (m_target == target::windows_x64)
+    {
+        return runProcess({ "nasm", "-fwin64", asmFilename, "-o", m_outName + ".obj" });
+    }
     return runProcess({ "nasm", "-felf64", asmFilename, "-o", m_outName + ".o" });
 }

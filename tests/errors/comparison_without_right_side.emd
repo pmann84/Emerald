@@ -1,0 +1,2 @@
+# expect-error: Ln 2:12: Expected an expression after the operator.
+return 1 < ;

@@ -2,10 +2,11 @@
 #include "Parser.hpp"
 #include "Generator.hpp"
 #include "Assembler.hpp"
-#include "Linker.hpp"
+#include "linker.hpp"
+#include "target.hpp"
 #include "../lib/CompilerError.hpp"
 
-#include <argparse.h>
+#include <sage/argparse/argparse.hpp>
 
 #include <iostream>
 #include <fstream>
@@ -24,7 +25,7 @@ static bool reportErrors(const ErrorHandler& errorHandler)
 int main(int argc, char** argv)
 {
     // Parse the arguments
-    auto argParser = argparse::argument_parser("Emerald", "");
+    auto argParser = sage::argparse::argument_parser("Emerald", "");
     argParser.add_argument("src").help("Source file to compile.");
     argParser.add_argument({"-o", "-out"}).help("Optional output name.");
     argParser.parse_args(argc, argv);
@@ -73,31 +74,24 @@ int main(int argc, char** argv)
     }
 
     // Generation
-    Generator generator(ast, errorHandler);
+    Generator generator(ast, host_target, errorHandler);
     const auto generatedAsm = generator.generateProgram();
     if (reportErrors(errorHandler))
     {
         return 1;
     }
 
-#ifdef _WIN32
-    // The generated assembly makes Linux system calls, so it can't become a Windows program
-    std::cerr << "Error: Building programs on Windows is not supported yet." << std::endl;
-    return 1;
-#else
     // Construct output name
     std::string outName = "out";
     argParser.try_get<std::string>("out", outName);
 
     // Generate assembly
-    Assembler assembler(outName);
+    Assembler assembler(outName, host_target);
     if (!assembler.generate(generatedAsm))
     {
         return 1;
     }
 
     // Link
-    Linker linker(outName);
-    return linker.link() ? 0 : 1;
-#endif
+    return make_linker(host_target, outName)->link() ? 0 : 1;
 }
