@@ -13,6 +13,7 @@
 #include <sage/argparse/argparse.hpp>
 
 #include <exception>
+#include <filesystem>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -25,6 +26,20 @@ static bool reportErrors(const ErrorHandler& errorHandler)
         std::cerr << error << std::endl;
     }
     return errorHandler.hasErrored();
+}
+
+// The full path of the source, for debuggers to find it by
+static std::string full_path(const std::string& path)
+{
+    try
+    {
+        return std::filesystem::absolute(path).string();
+    }
+    catch (const std::exception&)
+    {
+        // Windows can't write some folder names as ordinary text. Debuggers may not find the source then
+        return path;
+    }
 }
 
 int main(int argc, char** argv)
@@ -125,7 +140,7 @@ int main(int argc, char** argv)
     argParser.try_get<std::string>("out", outName);
 
     // Generate assembly
-    const auto generatedAsm = generate_nasm(program, host_target);
+    const auto generatedAsm = generate_nasm(program, host_target, full_path(srcFilePath));
     Assembler assembler(outName, host_target);
     if (!assembler.generate(generatedAsm))
     {

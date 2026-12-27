@@ -82,10 +82,10 @@ namespace {
         // Values never leave their block, so every block can use the same places
         void place_values(const ir::block& block, size_t first_place)
         {
-            const auto step_count = block.instructions.size();
+            const auto step_count = block.steps.size();
             for (size_t i = 0; i < step_count; ++i)
             {
-                const auto values = values_in(block.instructions[i]);
+                const auto values = values_in(block.steps[i].what);
                 for (const auto value : values.used)
                 {
                     m_last_uses[value.index] = i;
@@ -106,7 +106,7 @@ namespace {
             size_t next_place = first_place;
             for (size_t i = 0; i < step_count; ++i)
             {
-                const auto values = values_in(block.instructions[i]);
+                const auto values = values_in(block.steps[i].what);
                 for (const auto value : values.used)
                 {
                     if (m_last_uses[value.index] == i)
@@ -145,15 +145,20 @@ namespace {
 
         void generate()
         {
+            // Making room on the stack counts as part of the first statement
+            const auto& first = m_function.blocks.front();
+            m_output.set_source_line(first.steps.empty() ? first.end_line : first.steps.front().line);
             m_output.reserve_stack(m_layout.size_in_bytes());
             for (m_block = 0; m_block < m_function.blocks.size(); ++m_block)
             {
                 const auto& block = m_function.blocks[m_block];
                 m_output.write_label(label({ m_block }), block.label);
-                for (const auto& step : block.instructions)
+                for (const auto& step : block.steps)
                 {
-                    std::visit(*this, step);
+                    m_output.set_source_line(step.line);
+                    std::visit(*this, step.what);
                 }
+                m_output.set_source_line(block.end_line);
                 std::visit(*this, block.end.value());
             }
         }
@@ -232,9 +237,9 @@ namespace {
     };
 }
 
-std::string generate_nasm(const ir::program& program, target target)
+std::string generate_nasm(const ir::program& program, target target, const std::string& source_path)
 {
-    assembly_builder output(target);
+    assembly_builder output(target, source_path);
     output.write_header();
     // Main is the only function until the language has them
     for (const auto& function : program.functions)

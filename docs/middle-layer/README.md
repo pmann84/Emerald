@@ -64,6 +64,9 @@ done:
 - A **block**, such as `loop`, is a run of steps that always happen together. It ends by going to another block or
   leaving the function.
 
+Each step and each end of a block also remembers which line of the source it came from, for
+[debuggers](../debugging/README.md). `--emit ir` leaves that out.
+
 | Step | What it does |
 |---|---|
 | `load` | Reads a slot |

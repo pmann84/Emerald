@@ -16,6 +16,7 @@ ir::program ir_generator::generate(const Node::Program& program)
     m_block_order.clear();
     m_variables.clear();
     m_scope_start = 0;
+    m_line = 0;
 
     continue_in(create_block("start"));
     for (const auto* statement : program.statements)
@@ -23,7 +24,7 @@ ir::program ir_generator::generate(const Node::Program& program)
         generate_statement(*statement);
     }
     // A program that doesn't return still has to exit
-    end_block(ir::leave{ int64_t{0} });
+    end_block_after_statements(ir::leave{ int64_t{0} });
 
     remove_unreachable_blocks();
     return { .functions = { std::move(m_function) } };
@@ -31,6 +32,7 @@ ir::program ir_generator::generate(const Node::Program& program)
 
 void ir_generator::generate_statement(const Node::Stmt& statement)
 {
+    m_line = statement.line;
     std::visit(overloaded{
         [this](const Node::Statement::Return* node) {
             end_block(ir::leave{ generate_expr(*node->returnExpr) });
@@ -42,7 +44,7 @@ void ir_generator::generate_statement(const Node::Stmt& statement)
         [this](const Node::Statement::If* node) { generate_if(*node); },
         [this](const Node::Statement::While* node) { generate_while(*node); },
         [this](const Node::Scope* node) { generate_scope(*node); }
-    }, statement);
+    }, statement.stmt);
 }
 
 void ir_generator::generate_let(const Node::Statement::Let& statement)
@@ -94,18 +96,19 @@ void ir_generator::generate_choice(const Node::Expr& condition, const Node::Scop
 
     continue_in(then_block);
     generate_scope(scope);
-    end_block(ir::jump{ done });
+    end_block_after_statements(ir::jump{ done });
 
     if (otherwise.has_value())
     {
         continue_in(else_block);
         std::visit(overloaded{
             [this, done](const Node::Statement::ElseIf* node) {
+                m_line = node->line;
                 generate_choice(*node->expr, *node->scope, node->pred, done);
             },
             [this, done](const Node::Statement::Else* node) {
                 generate_scope(*node->scope);
-                end_block(ir::jump{ done });
+                end_block_after_statements(ir::jump{ done });
             }
         }, *otherwise.value());
     }
@@ -116,6 +119,7 @@ void ir_generator::generate_while(const Node::Statement::While& statement)
     const auto loop = create_block("loop");
     const auto body = create_block("body");
     const auto done = create_block("done");
+    const auto line = m_line;
     end_block(ir::jump{ loop });
 
     // The condition is inside the loop, because it has to be worked out again every time round
@@ -124,6 +128,7 @@ void ir_generator::generate_while(const Node::Statement::While& statement)
 
     continue_in(body);
     generate_scope(*statement.scope);
+    m_line = line; // a debugger shows the condition again after the last statement inside
     end_block(ir::jump{ loop });
 
     continue_in(done);
@@ -214,19 +219,30 @@ const ir_generator::variable* ir_generator::find_variable(const std::string& nam
     return found == m_variables.rend() ? nullptr : &*found;
 }
 
-void ir_generator::add(ir::instruction step)
+void ir_generator::add(ir::instruction instruction)
 {
-    m_function.blocks[m_block.index].instructions.push_back(std::move(step));
+    m_function.blocks[m_block.index].steps.push_back({ .what = std::move(instruction), .line = m_line });
 }
 
 void ir_generator::end_block(ir::terminator end)
 {
-    m_function.blocks[m_block.index].end = std::move(end);
+    auto& block = m_function.blocks[m_block.index];
+    block.end = std::move(end);
+    block.end_line = m_line;
+}
+
+void ir_generator::end_block_after_statements(ir::terminator end)
+{
+    end_block(std::move(end));
+    // This counts as part of the last statement, so that a debugger doesn't stop again. A block with no
+    // steps is only passed through, so it has no line to show
+    auto& block = m_function.blocks[m_block.index];
+    block.end_line = block.steps.empty() ? 0 : block.steps.back().line;
 }
 
 ir::block_id ir_generator::create_block(const std::string& label)
 {
-    m_function.blocks.push_back({ .label = label, .instructions = {}, .end = {} });
+    m_function.blocks.push_back({ .label = label, .steps = {}, .end = {}, .end_line = 0 });
     return { m_function.blocks.size() - 1 };
 }
 

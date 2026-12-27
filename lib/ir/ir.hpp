@@ -63,6 +63,13 @@ namespace ir
 
     using instruction = std::variant<load, store, binary>;
 
+    // An instruction, and the line of the source it came from, or 0 if it didn't come from one
+    struct step
+    {
+        instruction what;
+        size_t line = 0;
+    };
+
     // Goes to another block
     struct jump
     {
@@ -89,8 +96,9 @@ namespace ir
     struct block
     {
         std::string label;
-        std::vector<instruction> instructions;
+        std::vector<step> steps;
         std::optional<terminator> end;
+        size_t end_line = 0; // the line of the source that the end came from, or 0
     };
 
     // Somewhere to keep a variable, which can be written to many times

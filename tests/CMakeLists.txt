@@ -62,3 +62,23 @@ add_test(
             -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/emit
             -P ${CMAKE_CURRENT_SOURCE_DIR}/checkEmitRejected.cmake
 )
+
+# Every .emd file in the lines folder has its debug information checked by checkLines.cmake
+if (WIN32)
+    find_program(DEBUG_INFORMATION_READER llvm-pdbutil HINTS "$ENV{ProgramFiles}/LLVM/bin")
+else ()
+    find_program(DEBUG_INFORMATION_READER objdump)
+endif ()
+file(GLOB LINE_PROGRAMS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/lines/*.emd")
+foreach (PROGRAM ${LINE_PROGRAMS})
+    get_filename_component(NAME "${PROGRAM}" NAME_WE)
+    add_test(
+            NAME "lines/${NAME}"
+            COMMAND ${CMAKE_COMMAND}
+                -DEMERALD=$<TARGET_FILE:Emerald>
+                -DSOURCE=${PROGRAM}
+                -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/lines/${NAME}
+                -DREADER=${DEBUG_INFORMATION_READER}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/checkLines.cmake
+    )
+endforeach ()

@@ -7,6 +7,7 @@
 | `nasmBackendTests.cpp` | The backend handles cases that no program produces yet |
 | `checkEmitRejected.cmake` | Bad uses of `--emit` give an error and make nothing |
 | [`ir`](ir) | Programs turn into the middle layer we expect |
+| [`lines`](lines) | Debuggers are told the right line for each part of a program |
 | [`errors`](errors) | Broken programs give one clear error in the right place |
 | [`programs`](programs) | Programs that once went wrong still give the right answer |
 | [`../examples`](../examples) | Every example still works |
@@ -40,3 +41,9 @@ Emerald tests/ir/my_test.emd --emit ir > tests/ir/my_test.ir
 ```
 
 In PowerShell on Windows, end the line with `| Out-File -Encoding ascii tests/ir/my_test.ir` instead of the `>` part.
+
+## Adding a debugger test
+
+Add a `.emd` file to `lines` with a comment such as `# expect-lines: 1 2 5`. It lists the lines that debuggers are told
+about, in the order that they appear in the finished program. On Windows these tests need `llvm-pdbutil`, which comes with
+[LLVM](https://releases.llvm.org).

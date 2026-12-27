@@ -43,8 +43,10 @@ private:
     [[nodiscard]] const variable* find_variable(const std::string& name) const;
 
     // Steps are added to the current block, until it is given an end
-    void add(ir::instruction step);
+    void add(ir::instruction instruction);
     void end_block(ir::terminator end);
+    // Ends the block where the statements in it run out, which isn't at a statement of its own
+    void end_block_after_statements(ir::terminator end);
     ir::block_id create_block(const std::string& label);
     // Every block is continued in once
     void continue_in(ir::block_id block);
@@ -55,6 +57,7 @@ private:
     ErrorHandler& m_error_handler;
     ir::function m_function;
     ir::block_id m_block{0};
+    size_t m_line = 0; // the line of the source that new steps come from
     std::vector<ir::block_id> m_block_order; // the order that blocks were continued in
     std::vector<variable> m_variables;
     size_t m_scope_start = 0; // the first variable in the innermost scope
