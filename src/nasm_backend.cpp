@@ -141,21 +141,6 @@ namespace {
         size_t m_place_count;
     };
 
-    // The ending of the set instruction for a comparison, or nothing if this isn't one
-    std::optional<std::string> comparison_condition(ir::operation op)
-    {
-        switch (op)
-        {
-            case ir::operation::equal: return "e";
-            case ir::operation::not_equal: return "ne";
-            case ir::operation::less: return "l";
-            case ir::operation::less_equal: return "le";
-            case ir::operation::greater: return "g";
-            case ir::operation::greater_equal: return "ge";
-            default: return {};
-        }
-    }
-
     class function_generator
     {
     public:
@@ -195,25 +180,18 @@ namespace {
         {
             m_output.move("rax", text(step.lhs));
             m_output.move("rbx", text(step.rhs));
-            if (const auto condition = comparison_condition(step.op))
+            switch (step.op)
             {
-                m_output.compare_and_set("rax", "rbx", condition.value());
-            }
-            else if (step.op == ir::operation::add)
-            {
-                m_output.add("rax", "rbx");
-            }
-            else if (step.op == ir::operation::subtract)
-            {
-                m_output.sub("rax", "rbx");
-            }
-            else if (step.op == ir::operation::multiply)
-            {
-                m_output.mul("rax", "rbx");
-            }
-            else
-            {
-                m_output.div("rbx");
+                case ir::operation::add: m_output.add("rax", "rbx"); break;
+                case ir::operation::subtract: m_output.sub("rax", "rbx"); break;
+                case ir::operation::multiply: m_output.mul("rax", "rbx"); break;
+                case ir::operation::divide: m_output.div("rbx"); break;
+                case ir::operation::equal: m_output.compare_and_set("rax", "rbx", "e"); break;
+                case ir::operation::not_equal: m_output.compare_and_set("rax", "rbx", "ne"); break;
+                case ir::operation::less: m_output.compare_and_set("rax", "rbx", "l"); break;
+                case ir::operation::less_equal: m_output.compare_and_set("rax", "rbx", "le"); break;
+                case ir::operation::greater: m_output.compare_and_set("rax", "rbx", "g"); break;
+                case ir::operation::greater_equal: m_output.compare_and_set("rax", "rbx", "ge"); break;
             }
             m_output.move(m_layout.address(step.result), "rax");
         }

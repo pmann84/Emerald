@@ -1,5 +1,7 @@
 #include "checker.hpp"
 
+#include "printer.hpp"
+
 namespace {
     using namespace ir;
 
@@ -96,11 +98,11 @@ namespace {
             }
             else if (!m_set_in[value->index].has_value())
             {
-                report_in_block("uses " + name(*value) + " before it is set");
+                report_in_block("uses " + value_name(*value) + " before it is set");
             }
             else if (m_set_in[value->index] != m_block)
             {
-                report_in_block("uses " + name(*value) + ", which was set in another block");
+                report_in_block("uses " + value_name(*value) + ", which was set in another block");
             }
         }
         void set(value_id value)
@@ -111,7 +113,7 @@ namespace {
             }
             else if (m_set_in[value.index].has_value())
             {
-                report_in_block("sets " + name(value) + " twice");
+                report_in_block("sets " + value_name(value) + " twice");
             }
             else
             {
@@ -119,17 +121,13 @@ namespace {
             }
         }
 
-        static std::string name(value_id value)
-        {
-            return "v" + std::to_string(value.index + 1);
-        }
         void report(const std::string& problem)
         {
             m_problems.push_back("function " + m_function.name + " " + problem);
         }
         void report_in_block(const std::string& problem)
         {
-            report("in block " + m_function.blocks[m_block].label + " " + problem);
+            report("in block " + block_names(m_function)[m_block] + " " + problem);
         }
 
         const function& m_function;

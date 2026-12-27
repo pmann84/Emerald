@@ -37,3 +37,5 @@ second one with the compiler, but read it through before you add it:
 ```shell
 Emerald tests/ir/my_test.emd --emit ir > tests/ir/my_test.ir
 ```
+
+In PowerShell on Windows, end the line with `| Out-File -Encoding ascii tests/ir/my_test.ir` instead of the `>` part.

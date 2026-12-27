@@ -36,10 +36,10 @@ int main(int argc, char** argv)
     argParser.parse_args(argc, argv);
 
     std::string emit;
-    argParser.try_get<std::string>("emit", emit);
-    if (!emit.empty() && emit != "ir")
+    const bool print_ir = argParser.try_get<std::string>("emit", emit);
+    if (print_ir && emit != "ir")
     {
-        std::cerr << "Error: Can't emit " << emit << ". The only choice is ir." << std::endl;
+        std::cerr << "Error: Can't emit \"" << emit << "\". The only choice is ir." << std::endl;
         return 1;
     }
 
@@ -100,9 +100,14 @@ int main(int argc, char** argv)
         }
         return 1;
     }
-    if (emit == "ir")
+    if (print_ir)
     {
-        std::cout << ir::print(program);
+        std::cout << ir::print(program) << std::flush;
+        if (!std::cout)
+        {
+            std::cerr << "Error: Could not write the middle layer." << std::endl;
+            return 1;
+        }
         return 0;
     }
 

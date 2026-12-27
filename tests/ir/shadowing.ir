@@ -4,12 +4,12 @@ fn main() -> int {
 
 start:
     store x, 1
-    v1: int = load x
-    v2: int = add v1, 1
-    store x.2, v2
-    v3: int = load x.2
-    v4: int = multiply v3, 2
-    store x.2, v4
-    v5: int = load x
-    return v5
+    %1: int = load x
+    %2: int = add %1, 1
+    store x.2, %2
+    %3: int = load x.2
+    %4: int = multiply %3, 2
+    store x.2, %4
+    %5: int = load x
+    return %5
 }

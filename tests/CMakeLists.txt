@@ -53,3 +53,12 @@ foreach (PROGRAM ${IR_PROGRAMS})
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/checkIr.cmake
     )
 endforeach ()
+
+# Anything but "ir" is turned down, even nothing at all, instead of making a program
+foreach (KIND asm "")
+    add_test(
+            NAME "emit/rejects_${KIND}"
+            COMMAND Emerald ${PROJECT_SOURCE_DIR}/examples/variables.emd --emit "${KIND}"
+    )
+    set_tests_properties("emit/rejects_${KIND}" PROPERTIES PASS_REGULAR_EXPRESSION "The only choice is ir")
+endforeach ()

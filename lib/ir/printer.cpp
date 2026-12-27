@@ -55,7 +55,7 @@ namespace {
             : m_function(function)
             , m_os(os)
             , m_slots(unique_names(function.slots, &slot::name))
-            , m_labels(unique_names(function.blocks, &block::label))
+            , m_labels(block_names(function))
         {
         }
 
@@ -117,21 +117,17 @@ namespace {
         }
 
     private:
-        static std::string text(value_id value)
-        {
-            return "v" + std::to_string(value.index + 1);
-        }
         static std::string text(const operand& operand)
         {
             if (const auto* number = std::get_if<int64_t>(&operand))
             {
                 return std::to_string(*number);
             }
-            return text(std::get<value_id>(operand));
+            return value_name(std::get<value_id>(operand));
         }
         void write_result(value_id result)
         {
-            m_os << text(result) << ": " << type_name(m_function.values.at(result.index)) << " = ";
+            m_os << value_name(result) << ": " << type_name(m_function.values.at(result.index)) << " = ";
         }
 
         const function& m_function;
@@ -153,4 +149,14 @@ std::string ir::print(const program& program)
         function_printer(program.functions[i], os).print();
     }
     return os.str();
+}
+
+std::string ir::value_name(value_id value)
+{
+    return "%" + std::to_string(value.index + 1);
+}
+
+std::vector<std::string> ir::block_names(const function& function)
+{
+    return unique_names(function.blocks, &block::label);
 }

@@ -36,30 +36,30 @@ start:
     jump loop
 
 loop:
-    v1: int = load number
-    v2: int = less_equal v1, 3
-    branch v2, body, done
+    %1: int = load number
+    %2: int = less_equal %1, 3
+    branch %2, body, done
 
 body:
-    v3: int = load total
-    v4: int = load number
-    v5: int = add v3, v4
-    store total, v5
-    v6: int = load number
-    v7: int = add v6, 1
-    store number, v7
+    %3: int = load total
+    %4: int = load number
+    %5: int = add %3, %4
+    store total, %5
+    %6: int = load number
+    %7: int = add %6, 1
+    store number, %7
     jump loop
 
 done:
-    v8: int = load total
-    return v8
+    %8: int = load total
+    return %8
 }
 ```
 
 ## The parts
 
 - A **slot** holds a variable. It can be written to many times. A second variable called `x` is printed as `x.2`.
-- A **value**, such as `v1`, is the result of one step. It is set once, and only used later in the same block. Anything
+- A **value**, such as `%1`, is the result of one step. It is set once, and only used later in the same block. Anything
   that has to last longer goes in a slot.
 - A **block**, such as `loop`, is a run of steps that always happen together. It ends by going to another block or
   leaving the function.
@@ -90,11 +90,13 @@ done:
 | `src/nasm_backend.cpp` | Turns the middle layer into assembly for Linux and Windows |
 
 The backend is as simple as possible. Every slot and value lives on the stack, and each step loads what it needs into
-registers and stores its result. Keeping values in registers is a later step.
+registers and stores its result. A variable keeps its place for the whole program, even after its scope ends, so a program
+with hundreds of thousands of variables could run out of stack. Keeping values in registers is a later step.
 
 ## Adding a new step
 
 1. Add it to `ir.hpp`.
-2. The printer, the checker and the backend each stop compiling until they handle it.
+2. The printer, the checker and the backend each stop compiling until they handle it. The same goes for a new operation
+   in the printer and the backend.
 3. Tell the backend's `stack_layout` which values it uses and sets.
 4. Produce it in `ir_generator.cpp`, and add a test to `tests/ir`.

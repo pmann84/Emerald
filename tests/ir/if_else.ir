@@ -5,18 +5,18 @@ fn main() -> int {
 start:
     store a, 5
     store result, 0
-    v1: int = load a
-    v2: int = equal v1, 1
-    branch v2, then, else
+    %1: int = load a
+    %2: int = equal %1, 1
+    branch %2, then, else
 
 then:
     store result, 10
     jump done
 
 else:
-    v3: int = load a
-    v4: int = greater v3, 4
-    branch v4, then.2, else.2
+    %3: int = load a
+    %4: int = greater %3, 4
+    branch %4, then.2, else.2
 
 then.2:
     store result, 20
@@ -27,6 +27,6 @@ else.2:
     jump done
 
 done:
-    v5: int = load result
-    return v5
+    %5: int = load result
+    return %5
 }

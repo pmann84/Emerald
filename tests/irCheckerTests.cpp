@@ -51,7 +51,7 @@ TEST(IrCheckerTests, TestValueMustBeSetBeforeItIsUsed)
     const auto program = program_with({
         { "start", { ir::binary{ v2, ir::operation::add, v1, int64_t{ 1 } }, ir::load{ v1, x } }, leave_with_zero }
     });
-    EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("uses v1 before it is set")));
+    EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("uses %1 before it is set")));
 }
 
 TEST(IrCheckerTests, TestValueCannotUseItself)
@@ -59,7 +59,7 @@ TEST(IrCheckerTests, TestValueCannotUseItself)
     const auto program = program_with({
         { "start", { ir::binary{ v1, ir::operation::add, v1, int64_t{ 1 } } }, leave_with_zero }
     });
-    EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("uses v1 before it is set")));
+    EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("uses %1 before it is set")));
 }
 
 TEST(IrCheckerTests, TestValueCannotBeSetTwice)
@@ -67,7 +67,7 @@ TEST(IrCheckerTests, TestValueCannotBeSetTwice)
     const auto program = program_with({
         { "start", { ir::load{ v1, x }, ir::load{ v1, x } }, leave_with_zero }
     });
-    EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("sets v1 twice")));
+    EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("sets %1 twice")));
 }
 
 TEST(IrCheckerTests, TestValueStaysInItsBlock)
@@ -76,7 +76,16 @@ TEST(IrCheckerTests, TestValueStaysInItsBlock)
         { "start", { ir::load{ v1, x } }, ir::jump{ { 1 } } },
         { "done", {}, ir::leave{ v1 } }
     });
-    EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("in block done uses v1, which was set in another block")));
+    EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("in block done uses %1, which was set in another block")));
+}
+
+TEST(IrCheckerTests, TestBlocksAreNamedAsTheyArePrinted)
+{
+    const auto program = program_with({
+        { "then", {}, ir::jump{ { 1 } } },
+        { "then", {}, ir::leave{ v1 } }
+    });
+    EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("in block then.2 uses %1")));
 }
 
 TEST(IrCheckerTests, TestEverythingMentionedMustExist)

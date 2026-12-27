@@ -8,21 +8,21 @@ start:
     jump loop
 
 loop:
-    v1: int = load number
-    v2: int = less_equal v1, 3
-    branch v2, body, done
+    %1: int = load number
+    %2: int = less_equal %1, 3
+    branch %2, body, done
 
 body:
-    v3: int = load total
-    v4: int = load number
-    v5: int = add v3, v4
-    store total, v5
-    v6: int = load number
-    v7: int = add v6, 1
-    store number, v7
+    %3: int = load total
+    %4: int = load number
+    %5: int = add %3, %4
+    store total, %5
+    %6: int = load number
+    %7: int = add %6, 1
+    store number, %7
     jump loop
 
 done:
-    v8: int = load total
-    return v8
+    %8: int = load total
+    return %8
 }
