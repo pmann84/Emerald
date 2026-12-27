@@ -80,6 +80,10 @@ ctest --test-dir build --output-on-failure
 The [`tests` folder](tests/README.md) explains the different kinds of test and how to add one. They run on Linux and Windows 
 for every pull request.
 
+### Coding standards
+The compiler follows the C++ Core Guidelines. The [coding standards](docs/coding-standards/README.md) cover the rules that 
+matter most here, and how to check your changes.
+
 ### Agent skills
 The repo includes [Matt Pocock's skills](.claude/skills/README.md) for working on Emerald with a coding agent such as Claude Code.
 
