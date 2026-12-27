@@ -1,5 +1,7 @@
-#include <sstream>
 #include "Tokeniser.hpp"
+
+#include <cctype>
+#include <sstream>
 
 std::map<char, Token::Kind> Tokeniser::SymbolTokenMap = {
     {';', Token::Kind::SemiColon},
@@ -34,6 +36,16 @@ std::map<std::string, Token::Kind> Tokeniser::KeywordTokenMap = {
     {"while", Token::Kind::While}
 };
 
+namespace {
+    // The <cctype> functions are undefined for negative values, which a plain char can hold
+    bool isSpace(char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; }
+    bool isDigit(char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }
+    bool isIdentifierStart(char c) { return std::isalpha(static_cast<unsigned char>(c)) != 0 || c == '_'; }
+    bool isIdentifierPart(char c) { return isIdentifierStart(c) || isDigit(c); }
+    // Every byte after the first in a multi-byte UTF-8 character looks like 10xxxxxx
+    bool isUtf8Continuation(char c) { return (static_cast<unsigned char>(c) & 0xC0) == 0x80; }
+}
+
 Tokeniser::Tokeniser(std::string source, std::string filename, ErrorHandler& errorHandler)
     : m_src(std::move(source))
     , m_filename(std::move(filename))
@@ -43,104 +55,98 @@ Tokeniser::Tokeniser(std::string source, std::string filename, ErrorHandler& err
 
 TokenVector Tokeniser::tokenise()
 {
-    std::vector<Token> tokens{};
-    std::vector<std::string> errors{};
-    std::stringstream buf;
+    // Start from the beginning in case tokenise is called twice
+    m_srcPos = 0;
+    m_posInLine = 1;
+    m_lineNo = 1;
 
-    while(peek().has_value())
+    TokenVector tokens{};
+    while (peek().has_value())
     {
-        if (std::isspace(peek().value()))
-        {
-            // Ignore whitespace but calculate the correct position in the source code
-            if (isNewline())
-            {
-                m_lineNo++;
-                m_posInLine = 0;
-                consumeNewline();
-            } else {
-                consume();
-            }
+        const char current = peek().value();
+        const Token::Info info = getCurrentTokenInfo();
 
-            // Go to the next character
-            continue;
+        if (isSpace(current))
+        {
+            consume();
         }
-
-
-        if (std::isalpha(peek().value()))
+        else if (isIdentifierStart(current))
         {
-            const auto infoAtStart = getCurrentTokenInfo();
-            buf << consume();
-            while (peek().has_value() && std::isalnum(peek().value())) {
-                buf << consume();
+            std::string word;
+            while (peek().has_value() && isIdentifierPart(peek().value()))
+            {
+                word += consume();
             }
 
             // Check if it's a key word
-            if(KeywordTokenMap.contains(buf.str()))
+            if (const auto keyword = KeywordTokenMap.find(word); keyword != KeywordTokenMap.end())
             {
-                auto keywordToken = KeywordTokenMap.at(buf.str());
-                tokens.push_back(makeToken(keywordToken, infoAtStart));
-                buf.str("");
+                tokens.push_back(makeToken(keyword->second, info));
             }
             else
             {
-                tokens.push_back(makeToken(Token::Kind::Identifier, infoAtStart, buf.str()));
-                buf.str("");
+                tokens.push_back(makeToken(Token::Kind::Identifier, info, word));
             }
         }
-        else if (std::isdigit(peek().value()))
+        else if (isDigit(current))
         {
-            const Token::Info info = getCurrentTokenInfo();
-            buf << consume();
-            while (peek().has_value() && std::isdigit(peek().value())) {
-                buf << consume();
+            std::string number;
+            while (peek().has_value() && isDigit(peek().value()))
+            {
+                number += consume();
             }
-            tokens.push_back(makeToken(Token::Kind::IntLit, info, buf.str()));
-            buf.str("");
+            tokens.push_back(makeToken(Token::Kind::IntLit, info, number));
         }
-        else if (peek().value() == '#') {
-            if (peek(1).value() == '*') {
-                // Parse any multi-line comments
-                const Token::Info info = getCurrentTokenInfo();
-                buf << consume() << consume();
-                // Parse until we hit another */
-                while (peek().has_value() && peek().value() != '*' && peek(1).has_value() && peek(1).value() != '#') {
-                    buf << consume();
-                }
-                buf << consume() << consume();
-                auto comment = buf.str();
-                comment = comment.erase(0, 2);
-                comment = comment.erase(comment.size() - 2, 2);
-                //tokens.push_back(makeToken(Token::Kind::Comment, info, comment));
-                buf.str("");
-            } else {
-                // Parse any single line comments
-                const Token::Info info = getCurrentTokenInfo();
-                buf << consume() << consume();
-                while (peek().has_value() && !isNewline()) {
-                    buf << consume();
-                }
-                auto comment = buf.str();
-                comment = comment.erase(0, 2);
-                //tokens.push_back(makeToken(Token::Kind::Comment, info, comment));
-                buf.str("");
-            }
-        }
-        else if (SymbolTokenMap.contains(peek().value()))
+        else if (current == '#')
         {
-            // Single symbol
-            auto symToken = SymbolTokenMap.at(peek().value());
-            const Token::Info info = getCurrentTokenInfo();
+            skipComment();
+        }
+        else if (const auto symbol = SymbolTokenMap.find(current); symbol != SymbolTokenMap.end())
+        {
             consume();
-            tokens.push_back(makeToken(symToken, info));
+            tokens.push_back(makeToken(symbol->second, info));
         }
         else
         {
-            tokens.push_back(makeToken(Token::Kind::Unexpected, getCurrentTokenInfo()));
+            std::string character(1, consume());
+            while (peek().has_value() && isUtf8Continuation(peek().value()))
+            {
+                character += consume();
+            }
+            m_errorHandler << makeError(info, "Unexpected character '" + character + "'.");
         }
     }
-    // Reset the position into the source in case tokenise is called twice
-    m_srcPos = 0;
     return tokens;
+}
+
+void Tokeniser::skipComment()
+{
+    const Token::Info info = getCurrentTokenInfo();
+    consume(); // the opening #
+
+    if (peek() != '*')
+    {
+        // Single line comment, which runs up to the end of the line
+        while (peek().has_value() && peek() != '\n')
+        {
+            consume();
+        }
+        return;
+    }
+
+    // Multi-line comment, which runs up to the closing *#
+    consume();
+    while (peek().has_value())
+    {
+        if (peek() == '*' && peek(1) == '#')
+        {
+            consume();
+            consume();
+            return;
+        }
+        consume();
+    }
+    m_errorHandler << makeError(info, "Comment is never closed, expected *#.");
 }
 
 std::optional<char> Tokeniser::peek(size_t offset) const
@@ -154,27 +160,21 @@ std::optional<char> Tokeniser::peek(size_t offset) const
 
 char Tokeniser::consume()
 {
-    m_posInLine++;
-   return m_src.at(m_srcPos++);
-}
-
-void Tokeniser::consumeNewline()
-{
-    if (peek().value() == '\n') {
-        consume();
-    } else if (peek().value() == '\r' && peek(1).value() == '\n') {
-        consume();
-        consume();
+    const char consumed = m_src.at(m_srcPos++);
+    if (consumed == '\n')
+    {
+        m_lineNo++;
+        m_posInLine = 1;
     }
+    else
+    {
+        m_posInLine++;
+    }
+    return consumed;
 }
 
 Token::Info Tokeniser::getCurrentTokenInfo() const
 {
     Token::Info info = { .File = m_filename, .Line = m_lineNo, .Pos = m_posInLine };
     return info;
-}
-
-bool Tokeniser::isNewline() const
-{
-    return  peek().value() == '\n' || (peek().value() == '\r' && peek(1).value() == '\n');
 }

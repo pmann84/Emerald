@@ -12,6 +12,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     Generator.hpp Generator.cpp
     Assembler.hpp Assembler.cpp
     Linker.hpp Linker.cpp
+    Process.hpp Process.cpp
 )
 
 target_link_libraries(${PROJECT_NAME}

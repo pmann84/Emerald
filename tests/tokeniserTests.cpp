@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <iterator>
+
 TEST(TokeniserTests, TestSingleReturnStatement)
 {
     std::string testFilename = "test.emd";
@@ -11,7 +13,7 @@ TEST(TokeniserTests, TestSingleReturnStatement)
 
     const auto tokens = tokeniser.tokenise();
     // Check number of tokens
-    EXPECT_EQ(tokens.size(), 3);
+    ASSERT_EQ(tokens.size(), 3);
 
     // Check token kinds
     EXPECT_EQ(tokens[0].kind(), Token::Kind::Return);
@@ -30,14 +32,9 @@ TEST(TokeniserTests, TestCommentOnItsOwnLine)
     Tokeniser tokeniser(source, testFilename, handler);
 
     const auto tokens = tokeniser.tokenise();
-    // Check number of tokens
-    EXPECT_EQ(tokens.size(), 1);
-
-    // Check token kinds
-    EXPECT_EQ(tokens[0].kind(), Token::Kind::Hash);
-
-    // Check token contents
-    EXPECT_EQ(tokens[0].value(), "this is a comment");
+    // Comments don't produce tokens
+    EXPECT_TRUE(tokens.empty());
+    EXPECT_FALSE(handler.hasErrored());
 }
 
 TEST(TokeniserTests, TestCommentOnLine)
@@ -49,7 +46,7 @@ TEST(TokeniserTests, TestCommentOnLine)
 
     const auto tokens = tokeniser.tokenise();
     // Check number of tokens
-    EXPECT_EQ(tokens.size(), 6);
+    ASSERT_EQ(tokens.size(), 5);
 
     // Check token kinds
     EXPECT_EQ(tokens[0].kind(), Token::Kind::Let);
@@ -57,12 +54,10 @@ TEST(TokeniserTests, TestCommentOnLine)
     EXPECT_EQ(tokens[2].kind(), Token::Kind::Equals);
     EXPECT_EQ(tokens[3].kind(), Token::Kind::IntLit);
     EXPECT_EQ(tokens[4].kind(), Token::Kind::SemiColon);
-    EXPECT_EQ(tokens[5].kind(), Token::Kind::Hash);
 
     // Check token contents
     EXPECT_EQ(tokens[1].value(), "x");
     EXPECT_EQ(tokens[3].value(), "10");
-    EXPECT_EQ(tokens[5].value(), "this is a comment");
 }
 
 TEST(TokeniserTests, TestTokenInfoOnLetStatementIsCorrect)
@@ -74,7 +69,7 @@ TEST(TokeniserTests, TestTokenInfoOnLetStatementIsCorrect)
 
     const auto tokens = tokeniser.tokenise();
     // Check number of tokens
-    EXPECT_EQ(tokens.size(), 5);
+    ASSERT_EQ(tokens.size(), 5);
 
     // Check token info
     EXPECT_EQ(tokens[0].info().value().File, testFilename);
@@ -107,7 +102,7 @@ TEST(TokeniserTests, TestTokenInfoOnReturnStatementIsCorrect)
 
     const auto tokens = tokeniser.tokenise();
     // Check number of tokens
-    EXPECT_EQ(tokens.size(), 3);
+    ASSERT_EQ(tokens.size(), 3);
 
     // Check token info
     EXPECT_EQ(tokens[0].info().value().File, testFilename);
@@ -132,7 +127,7 @@ TEST(TokeniserTests, TestTokenInfoOnReturnStatementWithCommentIsCorrect)
 
     const auto tokens = tokeniser.tokenise();
     // Check number of tokens
-    EXPECT_EQ(tokens.size(), 4);
+    ASSERT_EQ(tokens.size(), 3);
 
     // Check token info
     EXPECT_EQ(tokens[0].info().value().File, testFilename);
@@ -146,10 +141,6 @@ TEST(TokeniserTests, TestTokenInfoOnReturnStatementWithCommentIsCorrect)
     EXPECT_EQ(tokens[2].info().value().File, testFilename);
     EXPECT_EQ(tokens[2].info().value().Line, 1);
     EXPECT_EQ(tokens[2].info().value().Pos, 10);
-
-    EXPECT_EQ(tokens[3].info().value().File, testFilename);
-    EXPECT_EQ(tokens[3].info().value().Line, 1);
-    EXPECT_EQ(tokens[3].info().value().Pos, 12);
 }
 
 TEST(TokeniserTests, TestTokenInfoOnMultilineStatementWithCommentIsCorrect)
@@ -161,7 +152,7 @@ TEST(TokeniserTests, TestTokenInfoOnMultilineStatementWithCommentIsCorrect)
 
     const auto tokens = tokeniser.tokenise();
     // Check number of tokens
-    EXPECT_EQ(tokens.size(), 9);
+    ASSERT_EQ(tokens.size(), 8);
 
     // Check token info
     EXPECT_EQ(tokens[0].info().value().File, testFilename);
@@ -195,8 +186,60 @@ TEST(TokeniserTests, TestTokenInfoOnMultilineStatementWithCommentIsCorrect)
     EXPECT_EQ(tokens[7].info().value().File, testFilename);
     EXPECT_EQ(tokens[7].info().value().Line, 2);
     EXPECT_EQ(tokens[7].info().value().Pos, 10);
+}
 
-    EXPECT_EQ(tokens[8].info().value().File, testFilename);
-    EXPECT_EQ(tokens[8].info().value().Line, 2);
-    EXPECT_EQ(tokens[8].info().value().Pos, 12);
+TEST(TokeniserTests, TestIdentifiersCanContainUnderscoresAndDigits)
+{
+    ErrorHandler handler;
+    Tokeniser tokeniser("my_name2 _x", "test.emd", handler);
+
+    const auto tokens = tokeniser.tokenise();
+    ASSERT_EQ(tokens.size(), 2);
+    EXPECT_EQ(tokens[0].value(), "my_name2");
+    EXPECT_EQ(tokens[1].value(), "_x");
+    EXPECT_FALSE(handler.hasErrored());
+}
+
+TEST(TokeniserTests, TestUnknownCharactersAreReportedOnceEach)
+{
+    ErrorHandler handler;
+    Tokeniser tokeniser("1 @ \xC2\xA3 2", "test.emd", handler); // the second one is a pound sign in UTF-8
+
+    const auto tokens = tokeniser.tokenise();
+    EXPECT_EQ(tokens.size(), 2);
+    EXPECT_EQ(std::distance(handler.begin(), handler.end()), 2);
+}
+
+TEST(TokeniserTests, TestMultiLineCommentCanContainItsOwnSymbols)
+{
+    ErrorHandler handler;
+    Tokeniser tokeniser("#* a * b # c **#5", "test.emd", handler);
+
+    const auto tokens = tokeniser.tokenise();
+    ASSERT_EQ(tokens.size(), 1);
+    EXPECT_EQ(tokens[0].value(), "5");
+    EXPECT_FALSE(handler.hasErrored());
+}
+
+TEST(TokeniserTests, TestPositionIsCorrectAfterWindowsLineEndings)
+{
+    ErrorHandler handler;
+    Tokeniser tokeniser("# comment\r\n#* two\r\nlines *#\r\nx", "test.emd", handler);
+
+    const auto tokens = tokeniser.tokenise();
+    ASSERT_EQ(tokens.size(), 1);
+    EXPECT_EQ(tokens[0].info().value().Line, 4);
+    EXPECT_EQ(tokens[0].info().value().Pos, 1);
+}
+
+TEST(TokeniserTests, TestTokenisingTwiceGivesTheSameResult)
+{
+    ErrorHandler handler;
+    Tokeniser tokeniser("let x\n= 1;", "test.emd", handler);
+
+    const auto first = tokeniser.tokenise();
+    const auto second = tokeniser.tokenise();
+    ASSERT_EQ(first.size(), second.size());
+    EXPECT_EQ(first.back().info().value().Line, second.back().info().value().Line);
+    EXPECT_EQ(first.back().info().value().Pos, second.back().info().value().Pos);
 }

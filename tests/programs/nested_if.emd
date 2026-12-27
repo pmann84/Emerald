@@ -1,0 +1,13 @@
+# expect-exit: 9
+let a = 1;
+let r = 0;
+if (a) {
+    let b = 0;
+    if (b) {
+        r = 1;
+    } else {
+        let c = 9;
+        r = c;
+    }
+}
+return r;

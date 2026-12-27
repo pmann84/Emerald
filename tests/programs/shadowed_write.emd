@@ -1,0 +1,7 @@
+# expect-exit: 1
+let x = 1;
+{
+    let x = 7;
+    x = 9;
+}
+return x;

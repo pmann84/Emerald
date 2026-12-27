@@ -1,0 +1,3 @@
+# expect-error: Ln 3:5: Identifier x already used.
+let x = 1;
+let x = 2;

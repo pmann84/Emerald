@@ -8,7 +8,8 @@ class Linker
 public:
     explicit Linker(const std::string& outName);
 
-    void link();
+    // Returns false if linking failed
+    [[nodiscard]] bool link();
 
 private:
     std::string m_outName;

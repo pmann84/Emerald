@@ -1,0 +1,2 @@
+# expect-error: Ln 2:12: Undeclared variable y.
+return 1 + y;

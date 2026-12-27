@@ -1,0 +1,16 @@
+# expect-exit: 20
+
+# Any value except 0 counts as true.
+let first = 0;
+let second = 5;
+let answer = 0;
+
+if (first) {
+    answer = 10;
+} else if (second) {
+    answer = 20;
+} else {
+    answer = 30;
+}
+
+return answer;

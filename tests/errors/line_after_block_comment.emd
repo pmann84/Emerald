@@ -1,0 +1,5 @@
+# expect-error: Ln 5:8: Undeclared variable y.
+#*
+  two lines
+*#
+return y;

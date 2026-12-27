@@ -4,6 +4,8 @@ State of the compiler at commit `9fa11a3` (February 2024), before the next phase
 reproduced by compiling and running a small program on Ubuntu 24.04 with GCC 13.3, unless marked *(read)*, which means
 it was found by reading the code.
 
+This is a snapshot. The build, test and bug findings were fixed in the step that followed it.
+
 ## Summary
 
 Emerald is a working prototype of about 1,600 lines of C++23 in `src` and `lib`. It turns integer arithmetic, variables, scopes and

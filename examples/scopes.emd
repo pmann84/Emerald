@@ -1,0 +1,16 @@
+# expect-exit: 12
+
+let total = 1;
+let result = 0;
+
+{
+    # An inner scope can create its own variable with the same name.
+    let total = 10;
+    total = total + 1;
+
+    # It can also change variables from outside.
+    result = total;
+}
+
+# The inner total is gone, and the outer one never changed.
+return result + total;

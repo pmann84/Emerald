@@ -1,16 +1,11 @@
 #include "Linker.hpp"
-
-#include <sstream>
-#include <iostream>
+#include "Process.hpp"
 
 Linker::Linker(const std::string& outName) : m_outName(outName)
 {
 }
 
-void Linker::link()
+bool Linker::link()
 {
-    std::stringstream linkCmd;
-    linkCmd << "ld " << m_outName << ".o -o " << m_outName;
-    std::cout << linkCmd.str() << std::endl;
-    std::system(linkCmd.str().c_str());
+    return runProcess({ "ld", m_outName + ".o", "-o", m_outName });
 }
