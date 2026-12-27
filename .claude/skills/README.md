@@ -6,10 +6,10 @@ Claude Code loads them from this folder when it opens the repository, so there i
 They are unmodified copies, used under the [MIT licence](LICENSE). [`skills-lock.json`](../../skills-lock.json) records 
 the commit each one came from.
 
-## Before first use
-Run `/setup-matt-pocock-skills` once. It asks where issues are tracked and which triage labels to use, and writes the 
-answers to `docs/agents` for the other skills to read. It also adds a section to `CLAUDE.md` or `AGENTS.md`, and creates 
-any missing labels on GitHub. This has not been done for Emerald yet.
+## Setup
+The skills are set up for Emerald. [`CLAUDE.md`](../../CLAUDE.md) points to the settings in [`docs/agents`](../../docs/agents): 
+issues are tracked in GitHub Issues, with Matt's default triage labels. Edit those files to change a setting, or run 
+`/setup-matt-pocock-skills` to start again.
 
 ## Where to start
 Type `/ask-matt` to find the right skill for what you are doing. The main ones are:
