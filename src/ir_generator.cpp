@@ -50,12 +50,14 @@ void ir_generator::generate_statement(const Node::Stmt& statement)
 void ir_generator::generate_variable(const Node::Statement::Variable& statement)
 {
     const std::string name = statement.identifier.value().value();
-    const bool already_used = std::any_of(
+    const auto existing = std::find_if(
         m_variables.begin() + static_cast<std::ptrdiff_t>(m_scope_start), m_variables.end(),
-        [&name](const variable& existing) { return existing.name == name; });
-    if (already_used)
+        [&name](const variable& other) { return other.name == name; });
+    if (existing != m_variables.end())
     {
         m_error_handler << make_error(statement.identifier, "Identifier ", name, " already used.");
+        // Changing the variable later may be fine once this is fixed, so don't report that too
+        existing->can_change = existing->can_change || statement.can_change;
         return;
     }
 

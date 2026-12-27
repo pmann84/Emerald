@@ -23,7 +23,7 @@ private:
     {
         std::string name;
         ir::slot_id slot;
-        bool can_change;
+        bool can_change = false;
     };
 
     void generate_statement(const Node::Stmt& statement);

@@ -1,4 +1,4 @@
-# expect-error: Ln 5:5: Can't change x, because it was made with def.
+# expect-error: Ln 5:5: Can't change x, because it was made with def. Use mut instead if it should change.
 mut x = 1;
 {
     def x = 2;

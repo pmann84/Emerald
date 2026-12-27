@@ -1,0 +1,5 @@
+# expect-error: Ln 3:5: Identifier x already used.
+def x = 1;
+mut x = 2;
+x = 3;
+return x;

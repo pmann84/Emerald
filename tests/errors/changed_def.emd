@@ -1,3 +1,3 @@
-# expect-error: Ln 3:1: Can't change x, because it was made with def.
+# expect-error: Ln 3:1: Can't change x, because it was made with def. Use mut instead if it should change.
 def x = 1;
 x = 2;

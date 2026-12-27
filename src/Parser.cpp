@@ -216,9 +216,11 @@ Node::Stmt* Parser::parse_statement()
         return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Assign>(identifier, expr), line);
     }
 
-    if (next_is(Token::Kind::Identifier) && next_is(Token::Kind::Identifier, 1))
+    const bool names_new_variable = next_is(Token::Kind::Identifier, 1) && next_is(Token::Kind::Equals, 2);
+    if (next_is(Token::Kind::Identifier)
+        && (names_new_variable || next_is(Token::Kind::Def, 1) || next_is(Token::Kind::Mut, 1)))
     {
-        // Probably a new variable written the way another language does it, such as "let x = 1;"
+        // Written the way another language does it, such as "let x = 1;" or "let mut x = 1;"
         const Token word = consume();
         fail_at(word, "Expected def or mut before a new variable, not " + word.value().value() + ".");
     }
