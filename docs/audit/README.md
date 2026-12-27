@@ -6,6 +6,11 @@ it was found by reading the code.
 
 This is a snapshot. The build, test and bug findings were fixed in the step that followed it.
 
+It covers `main` only. The `windows-support` branch, last changed in February 2024, was missed at the time. It has 15
+later commits that parse `while` loops and comparisons, link Windows programs with a fixed Visual Studio 2019 path, and
+replace `cppargparse` with Sage. Comparisons don't generate code there yet, so `x == 2` is true when `x` is 1. The
+wrong answers listed below for shadowed reads and `5/1 + 7/2` are also in that branch.
+
 ## Summary
 
 Emerald is a working prototype of about 1,600 lines of C++23 in `src` and `lib`. It turns integer arithmetic, variables, scopes and
