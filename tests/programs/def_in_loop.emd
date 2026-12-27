@@ -1,0 +1,11 @@
+# expect-exit: 14
+
+# A def is new every time round a loop, so it can have a different value each time
+mut i = 0;
+mut total = 0;
+while (i < 4) {
+    def square = i * i;
+    total = total + square;
+    i = i + 1;
+}
+return total;

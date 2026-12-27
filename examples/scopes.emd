@@ -1,11 +1,11 @@
 # expect-exit: 12
 
-let total = 1;
-let result = 0;
+def total = 1;
+mut result = 0;
 
 {
     # An inner scope can create its own variable with the same name.
-    let total = 10;
+    mut total = 10;
     total = total + 1;
 
     # It can also change variables from outside.

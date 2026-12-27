@@ -15,7 +15,7 @@ It is at an early stage. These documents describe where it is going:
 You can see the language grammar in the [`docs` folder of this repo](docs/Grammar.md). Currently, Emerald supports the following programming constructs:
 - Single and Multiline comments (using `#` and `#*...*#` respectively)
 - Integer data types ONLY
-- Variable assignment and reassignment (assignment using `let`)
+- Variables, using `def` for ones that never change and `mut` for ones that can
 - Basic mathematical expressions using `+`, `-`, `*`, `/`
 - If/else-if/else statements (`if (...) {} else if (...) {} else {}`)
 - While loops (`while (...) {}`)
@@ -24,7 +24,7 @@ You can see the language grammar in the [`docs` folder of this repo](docs/Gramma
 ### Up-and-Coming Features
 - For loop
 - Basic Functions
-- Variable assignment in if/while expression (`if (let a = ...) {}` etc)
+- Variable assignment in if/while expression (`if (def a = ...) {}` etc)
 - External code
 - and more...
 

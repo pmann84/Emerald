@@ -20,7 +20,7 @@ educational project that is also for real use, mainly by its author, so the lang
 |---|---|
 | Layout | Braces, semicolons, and brackets around conditions |
 | Comments | `#` for one line, `#* ... *#` for several |
-| Variables | `let` is fixed, `var` can change |
+| Variables | `def` is fixed, `mut` can change |
 | Types | Written after the name. Optional on variables, required on function inputs and results |
 | Errors | `!` marks a result that can fail. `try` passes the error up, `catch` handles it. Ignoring one is a compile error. No exceptions |
 | Missing values | `User?` may be `none` and must be checked before use. No null in safe code |
@@ -36,11 +36,11 @@ class Task {
 }
 
 fn load(path: string) -> !string {
-    let text = try read_file(path);
+    def text = try read_file(path);
     return text;
 }
 
-fn finish(var task: Task) {
+fn finish(mut task: Task) {
     task.done = true;
 }
 ```
@@ -49,7 +49,7 @@ fn finish(var task: Task) {
 
 - Every object has one owner and is freed automatically when the owner goes away. There is no garbage collector.
 - Assigning an object moves it. Keeping both needs a copy made by hand.
-- Passing an object to a function lends it to be read. A `var` parameter may change it, and an `own` parameter takes it.
+- Passing an object to a function lends it to be read. A `mut` parameter may change it, and an `own` parameter takes it.
 - The programmer never writes lifetimes. References cannot be stored in classes, so graphs and parent links use a
   shared type.
 - `unsafe` blocks cover low-level work.
@@ -90,7 +90,7 @@ fn finish(var task: Task) {
    run the examples as tests. The `windows-support` branch then adds Windows programs, `while` loops and comparisons.
 2. **Backend:** a typed middle layer between the parser and the assembly, then line numbers for debuggers. Today's
    features only.
-3. **Core language:** `let` and `var`, basic types, `for` loops, functions, strings and printing.
+3. **Core language:** `def` and `mut`, basic types, `for` loops, functions, strings and printing.
 4. **Project tool:** `emerald new`, `build`, `run` and `test`.
 5. **Classes and memory:** ownership, lending, optional values and errors, then inheritance and templates.
 6. **First command-line tool:** collections, files and program arguments.

@@ -1,10 +1,10 @@
 # expect-exit: 3
 # The last statement in the block does not change the condition
-let x = 3;
-let count = 0;
+mut x = 3;
+mut count = 0;
 while (x > 0) {
     x = x - 1;
     count = count + 1;
-    let unused = 5;
+    def unused = 5;
 }
 return count;

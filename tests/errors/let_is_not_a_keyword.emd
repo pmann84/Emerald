@@ -1,0 +1,3 @@
+# expect-error: Ln 2:1: Expected def or mut before a new variable, not let.
+let x = 1;
+return 0;

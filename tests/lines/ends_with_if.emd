@@ -1,7 +1,7 @@
 # expect-lines: 4 5 6 8
 
 # The end of the program is not a second visit to the if
-let a = 1;
+mut a = 1;
 if (a) {
     a = 2;
 } else {

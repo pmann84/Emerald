@@ -1,0 +1,3 @@
+# expect-error: Ln 2:5: Expected a variable name after mut.
+mut 5 = 1;
+return 0;

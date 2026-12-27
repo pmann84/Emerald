@@ -1,0 +1,9 @@
+# expect-exit: 3
+
+def x = 1;
+{
+    # This is a different x, so it can change
+    mut x = x + 1;
+    x = x + 1;
+    return x;
+}

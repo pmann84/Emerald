@@ -37,7 +37,8 @@ std::map<std::string, Token::Kind> Tokeniser::TwoSymbolTokenMap = {
 
 std::map<std::string, Token::Kind> Tokeniser::KeywordTokenMap = {
     {"return", Token::Kind::Return},
-    {"let", Token::Kind::Let},
+    {"def", Token::Kind::Def},
+    {"mut", Token::Kind::Mut},
     {"if", Token::Kind::If},
     {"for", Token::Kind::For},
     {"else", Token::Kind::Else},

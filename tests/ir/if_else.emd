@@ -1,5 +1,5 @@
-let a = 5;
-let result = 0;
+def a = 5;
+mut result = 0;
 if (a == 1) {
     result = 10;
 } else if (a > 4) {

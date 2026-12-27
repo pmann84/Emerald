@@ -6,7 +6,7 @@ compiler.
 | Program | Shows |
 |---|---|
 | [comments.emd](comments.emd) | Single line and multi-line comments |
-| [variables.emd](variables.emd) | Creating variables and changing them |
+| [variables.emd](variables.emd) | Creating fixed variables with `def`, and ones that can change with `mut` |
 | [arithmetic.emd](arithmetic.emd) | `+ - * /`, order of operations and negative numbers |
 | [scopes.emd](scopes.emd) | Inner scopes, and variables that hide outer ones |
 | [if_else.emd](if_else.emd) | Choosing between blocks with `if`, `else if` and `else` |

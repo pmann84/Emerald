@@ -1,8 +1,8 @@
 # expect-exit: 55
 
 # The block runs again and again for as long as the condition is true.
-let number = 1;
-let total = 0;
+mut number = 1;
+mut total = 0;
 
 while (number <= 10) {
     total = total + number;

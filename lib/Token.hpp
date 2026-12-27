@@ -18,7 +18,8 @@ public:
     enum class Kind
     {
         Return,
-        Let,
+        Def,
+        Mut,
         If,
         Else,
         For,

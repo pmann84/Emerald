@@ -23,10 +23,11 @@ private:
     {
         std::string name;
         ir::slot_id slot;
+        bool can_change;
     };
 
     void generate_statement(const Node::Stmt& statement);
-    void generate_let(const Node::Statement::Let& statement);
+    void generate_variable(const Node::Statement::Variable& statement);
     void generate_assign(const Node::Statement::Assign& statement);
     void generate_if(const Node::Statement::If& statement);
     void generate_while(const Node::Statement::While& statement);

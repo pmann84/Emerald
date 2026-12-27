@@ -1,0 +1,7 @@
+# expect-error: Ln 5:5: Can't change x, because it was made with def.
+mut x = 1;
+{
+    def x = 2;
+    x = 3;
+}
+return x;

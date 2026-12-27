@@ -1,9 +1,9 @@
 # expect-exit: 20
 
 # Any value except 0 counts as true.
-let first = 0;
-let second = 5;
-let answer = 0;
+def first = 0;
+def second = 5;
+mut answer = 0;
 
 if (first) {
     answer = 10;

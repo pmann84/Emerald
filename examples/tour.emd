@@ -1,11 +1,11 @@
 # expect-exit: 58
 
-let x = (10 - 2 #* weird intra-line comment... *#* 3) / 2; # 2
-let x2 = 0; # I can comment stuff here - change this to 1 to execute the if (x2) block
+mut x = (10 - 2 #* weird intra-line comment... *#* 3) / 2; # 2
+mut x2 = 0; # I can comment stuff here - change this to 1 to execute the if (x2) block
 {
-    let x3 = 20;
+    def x3 = 20;
 }
-let x4 = 1; # Change this to 1 to execute below else if block
+def x4 = 1; # Change this to 1 to execute below else if block
 # Or I can add a comment here...
 if (x2) {
     x = 41;
@@ -23,5 +23,5 @@ while (x2 <= 10) {
     some interesting info about the code
     that we probably don't need!
 *#
-let y = x + x2 + 5;
+def y = x + x2 + 5;
 return y;

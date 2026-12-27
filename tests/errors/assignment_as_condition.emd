@@ -1,5 +1,5 @@
 # expect-error: Ln 3:5: Expected ) after if expression.
-let x = 1;
+def x = 1;
 if (x = 2) {
     return 1;
 }

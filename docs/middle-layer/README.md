@@ -14,8 +14,8 @@ flowchart LR
 This program
 
 ```
-let number = 1;
-let total = 0;
+mut number = 1;
+mut total = 0;
 while (number <= 3) {
     total = total + number;
     number = number + 1;
