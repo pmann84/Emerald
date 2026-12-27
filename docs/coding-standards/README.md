@@ -36,7 +36,7 @@ before these standards is left alone until somebody changes it.
 
 To run it yourself on Linux or in WSL:
 ```shell
-sudo apt-get install clang-tidy-18
+sudo apt-get install clang-tidy-19
 scripts/checkStandards.sh
 ```
 It compares with `origin/main`. Code inside `#ifdef _WIN32` is not checked, because the check runs on Linux.
@@ -63,8 +63,8 @@ argv.push_back(const_cast<char*>(argument.c_str()));
 except after a namespace or a lambda. Most editors, CLion included, can use it to format the lines you select. To format only 
 the lines you changed, stage them and run
 ```shell
-sudo apt-get install clang-format-18
-git clang-format-18
+sudo apt-get install clang-format-19
+git clang-format-19 --binary clang-format-19
 ```
 Pull requests are not checked for layout, because clang-format has no setting that keeps the way we write 
 `std::visit(overloaded{ ... })`. Leave those as they are, with `// clang-format off` and `// clang-format on` if needed.

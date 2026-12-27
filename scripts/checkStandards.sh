@@ -15,5 +15,6 @@ fi
 # clang-tidy needs to know how each file is compiled, but nothing has to be built
 cmake -S . -B "$build" -DPROJECTEMERALD_ENABLE_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /dev/null
 
-git diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$base" -- '*.cpp' '*.hpp' |
-    PYTHONWARNINGS=ignore clang-tidy-diff-18.py -clang-tidy-binary clang-tidy-18 -p1 -path "$build" -j "$(nproc)" -quiet
+# A checkout made on Windows can have Windows line endings, which are not changes
+git diff -U0 --no-color --no-ext-diff --ignore-cr-at-eol --src-prefix=a/ --dst-prefix=b/ "$base" -- '*.cpp' '*.hpp' |
+    PYTHONWARNINGS=ignore clang-tidy-diff-19.py -clang-tidy-binary clang-tidy-19 -p1 -path "$build" -j "$(nproc)" -quiet

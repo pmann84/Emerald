@@ -45,7 +45,7 @@ jobs:
           submodules: true
           fetch-depth: 0 # to find where the branch left the one it will merge into
       - name: Install clang-tidy
-        run: sudo apt-get update && sudo apt-get install -y clang-tidy-18
+        run: sudo apt-get update && sudo apt-get install -y clang-tidy-19
       - name: Check the changed lines
         env:
           BASE_BRANCH: ${{ github.base_ref }}
