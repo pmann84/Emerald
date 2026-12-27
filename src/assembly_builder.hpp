@@ -3,6 +3,7 @@
 #include "target.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -13,9 +14,10 @@ public:
     assembly_builder(target target, std::string source_path)
         : m_target(target), m_source_path(std::move(source_path)) {}
 
-    // Says which line of the source the assembly after this comes from, for debuggers
+    // Says which line of the source the assembly after this comes from, for debuggers. Line 0 means
+    // that it doesn't come from one, so that debuggers don't stop there
     void set_source_line(size_t line) {
-        if (line != 0 && line != m_source_line) {
+        if (line != m_source_line) {
             write_source_line(line);
         }
     }
@@ -127,13 +129,16 @@ public:
 private:
     void write_source_line(size_t line) {
         m_source_line = line;
-        if (m_source_path.find('\n') != std::string::npos) {
+        if (m_source_path.find_first_of("\r\n") != std::string::npos) {
             return; // NASM can't read a path like this, so the program goes without debug information
         }
         // Quotes let a path have an apostrophe in it. NASM can't escape quotes, so a path that has some is
         // written without any around it, which works but makes NASM print warnings
         const std::string quote = m_source_path.find('"') == std::string::npos ? "\"" : "";
-        m_os << "%line " << line << "+0 " << quote << m_source_path << quote << "\n";
+        // CodeView, the format on Windows, has a special number for lines that debuggers should skip
+        constexpr size_t codeview_hidden_line = 0xfeefee;
+        const auto number = line == 0 && m_target == target::windows_x64 ? codeview_hidden_line : line;
+        m_os << "%line " << number << "+0 " << quote << m_source_path << quote << "\n";
     }
     void end_line() {
         m_os << "\n";
@@ -142,6 +147,6 @@ private:
 private:
     target m_target;
     std::string m_source_path;
-    size_t m_source_line = 0;
+    std::optional<size_t> m_source_line; // nothing until the first line is written
     std::stringstream m_os;
 };

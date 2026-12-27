@@ -57,7 +57,7 @@ private:
     ErrorHandler& m_error_handler;
     ir::function m_function;
     ir::block_id m_block{0};
-    size_t m_line = 1; // the line of the source that new steps come from
+    size_t m_line = 0; // the line of the source that new steps come from
     std::vector<ir::block_id> m_block_order; // the order that blocks were continued in
     std::vector<variable> m_variables;
     size_t m_scope_start = 0; // the first variable in the innermost scope

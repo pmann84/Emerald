@@ -115,7 +115,6 @@ namespace Node {
     struct Scope
     {
         std::vector<Stmt*> statements;
-        size_t end_line = 0; // where its } is in the source
     };
 
     namespace Statement {

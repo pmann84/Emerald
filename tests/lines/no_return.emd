@@ -1,6 +1,6 @@
-# expect-lines: 4 5 4 6
+# expect-lines: 4 5 4
 
-# A program without a return ends at its last }
+# The end of the program has no line of its own
 while (0) {
     let a = 1;
 }

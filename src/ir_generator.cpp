@@ -16,7 +16,7 @@ ir::program ir_generator::generate(const Node::Program& program)
     m_block_order.clear();
     m_variables.clear();
     m_scope_start = 0;
-    m_line = 1;
+    m_line = 0;
 
     continue_in(create_block("start"));
     for (const auto* statement : program.statements)
@@ -130,7 +130,6 @@ void ir_generator::generate_while(const Node::Statement::While& statement)
     generate_scope(*statement.scope);
     m_line = line; // a debugger shows the condition again after the last statement inside
     end_block(ir::jump{ loop });
-    m_line = statement.scope->end_line;
 
     continue_in(done);
 }
@@ -144,7 +143,6 @@ void ir_generator::generate_scope(const Node::Scope& scope)
     }
     m_variables.resize(m_scope_start);
     m_scope_start = outer_start;
-    m_line = scope.end_line;
 }
 
 ir::operand ir_generator::generate_expr(const Node::Expr& expr)
@@ -235,14 +233,11 @@ void ir_generator::end_block(ir::terminator end)
 
 void ir_generator::end_block_after_statements(ir::terminator end)
 {
-    // This counts as part of the last statement, so that a debugger doesn't stop again. A block with no
-    // steps is only passed through, perhaps from another path, so it counts as the last } instead
     end_block(std::move(end));
+    // This counts as part of the last statement, so that a debugger doesn't stop again. A block with no
+    // steps is only passed through, so it has no line to show
     auto& block = m_function.blocks[m_block.index];
-    if (!block.steps.empty())
-    {
-        block.end_line = block.steps.back().line;
-    }
+    block.end_line = block.steps.empty() ? 0 : block.steps.back().line;
 }
 
 ir::block_id ir_generator::create_block(const std::string& label)

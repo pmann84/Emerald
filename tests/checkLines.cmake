@@ -1,6 +1,7 @@
 # Compiles one Emerald program, and checks which lines of it the debug information mentions. The program lists
 # them in the order that they appear in the finished program:
 #   # expect-lines: 1 2 5
+# or says "none" instead
 #
 # Usage: cmake -DEMERALD=<compiler> -DSOURCE=<file.emd> -DWORK_DIR=<folder> -DREADER=<objdump or llvm-pdbutil> -P checkLines.cmake
 
@@ -13,6 +14,9 @@ if (NOT EXPECTED)
     message(FATAL_ERROR "${SOURCE} needs an '# expect-lines:' comment")
 endif ()
 string(REPLACE "# expect-lines: " "" EXPECTED "${EXPECTED}")
+if (EXPECTED STREQUAL "none")
+    set(EXPECTED "")
+endif ()
 
 # Awkward folder names have to work too
 set(FOLDER "${WORK_DIR}/someone's folder")
@@ -65,8 +69,8 @@ endif ()
 set(ACTUAL "")
 foreach (ROW ${ROWS})
     string(REGEX REPLACE " .*" "" LINE "${ROW}")
-    # Line 0 means that something isn't from the source
-    if (NOT LINE EQUAL 0)
+    # These mean that something isn't from the source, on Linux and on Windows
+    if (NOT LINE EQUAL 0 AND NOT LINE EQUAL 16707566)
         list(APPEND ACTUAL ${LINE})
     endif ()
 endforeach ()
