@@ -2,5 +2,5 @@
 
 # The end of the program has no line of its own
 while (0) {
-    let a = 1;
+    def a = 1;
 }

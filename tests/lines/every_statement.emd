@@ -1,8 +1,8 @@
 # expect-lines: 4 5 8 9 10 11 12 14 17 18 19 17 23 25
 
 # Two statements on one line, then one statement over several lines
-let a = 1; let b = 2;
-let c = a
+mut a = 1; mut b = 2;
+def c = a
     + b;
 
 if (c == 1) {
@@ -20,8 +20,8 @@ while (b < 5) {
 }
 
 {
-    let inner = a;
+    def inner = a;
 }
 return a + b;
 
-let never = 1;
+def never = 1;

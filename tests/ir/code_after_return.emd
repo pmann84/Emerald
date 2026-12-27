@@ -1,6 +1,6 @@
 if (1) {
     return 2;
-    let never = 3;
+    def never = 3;
 }
 return 4;
-let also_never = 5;
+def also_never = 5;

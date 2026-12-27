@@ -1,0 +1,6 @@
+# expect-error: Ln 4:5: Can't change x, because it was made with def.
+def x = 1;
+if (x) {
+    x = 2;
+}
+return x;

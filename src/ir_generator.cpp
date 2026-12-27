@@ -39,7 +39,7 @@ void ir_generator::generate_statement(const Node::Stmt& statement)
             // Anything after a return can't run, but may still have mistakes to report
             continue_in(create_block("unreachable"));
         },
-        [this](const Node::Statement::Let* node) { generate_let(*node); },
+        [this](const Node::Statement::Variable* node) { generate_variable(*node); },
         [this](const Node::Statement::Assign* node) { generate_assign(*node); },
         [this](const Node::Statement::If* node) { generate_if(*node); },
         [this](const Node::Statement::While* node) { generate_while(*node); },
@@ -47,23 +47,25 @@ void ir_generator::generate_statement(const Node::Stmt& statement)
     }, statement.stmt);
 }
 
-void ir_generator::generate_let(const Node::Statement::Let& statement)
+void ir_generator::generate_variable(const Node::Statement::Variable& statement)
 {
     const std::string name = statement.identifier.value().value();
-    const bool already_used = std::any_of(
+    const auto existing = std::find_if(
         m_variables.begin() + static_cast<std::ptrdiff_t>(m_scope_start), m_variables.end(),
-        [&name](const variable& existing) { return existing.name == name; });
-    if (already_used)
+        [&name](const variable& other) { return other.name == name; });
+    if (existing != m_variables.end())
     {
         m_error_handler << make_error(statement.identifier, "Identifier ", name, " already used.");
+        // Changing the variable later may be fine once this is fixed, so don't report that too
+        existing->can_change = existing->can_change || statement.can_change;
         return;
     }
 
-    // The variable only exists after its expression, so "let x = x;" uses an outer x
-    const auto initial = generate_expr(*statement.letExpr);
+    // The variable only exists after its expression, so "def x = x;" uses an outer x
+    const auto initial = generate_expr(*statement.expr);
     const ir::slot_id slot{ m_function.slots.size() };
     m_function.slots.push_back({ .name = name, .kind = ir::type::integer });
-    m_variables.push_back({ .name = name, .slot = slot });
+    m_variables.push_back({ .name = name, .slot = slot, .can_change = statement.can_change });
     add(ir::store{ .to = slot, .from = initial });
 }
 
@@ -74,6 +76,11 @@ void ir_generator::generate_assign(const Node::Statement::Assign& statement)
     if (found == nullptr)
     {
         m_error_handler << make_error(statement.identifier, "Undeclared variable ", name, ".");
+        return;
+    }
+    if (!found->can_change)
+    {
+        m_error_handler << make_error(statement.identifier, "Can't change ", name, ", because it was made with def. Use mut instead if it should change.");
         return;
     }
     const auto slot = found->slot;

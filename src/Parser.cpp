@@ -193,17 +193,18 @@ Node::Stmt* Parser::parse_statement()
         return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Return>(expr), line);
     }
 
-    if (try_consume(Token::Kind::Let))
+    if (next_is(Token::Kind::Def) || next_is(Token::Kind::Mut))
     {
+        const bool can_change = consume().kind() == Token::Kind::Mut;
         const auto identifier = try_consume(Token::Kind::Identifier);
         if (!identifier.has_value())
         {
-            fail("Expected a variable name after let.");
+            fail(std::string("Expected a variable name after ") + (can_change ? "mut." : "def."));
         }
         expect(Token::Kind::Equals, "Expected = after variable name.");
         auto* expr = parse_expr("Invalid expression in variable definition.");
         expect(Token::Kind::SemiColon, "Expected ; after expression.");
-        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Let>(identifier.value(), expr), line);
+        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Variable>(identifier.value(), expr, can_change), line);
     }
 
     if (next_is(Token::Kind::Identifier) && next_is(Token::Kind::Equals, 1))
@@ -213,6 +214,15 @@ Node::Stmt* Parser::parse_statement()
         auto* expr = parse_expr("Invalid expression in variable assignment.");
         expect(Token::Kind::SemiColon, "Expected ; after expression.");
         return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Assign>(identifier, expr), line);
+    }
+
+    const bool names_new_variable = next_is(Token::Kind::Identifier, 1) && next_is(Token::Kind::Equals, 2);
+    if (next_is(Token::Kind::Identifier)
+        && (names_new_variable || next_is(Token::Kind::Def, 1) || next_is(Token::Kind::Mut, 1)))
+    {
+        // Written the way another language does it, such as "let x = 1;" or "let mut x = 1;"
+        const Token word = consume();
+        fail_at(word, "Expected def or mut before a new variable, not " + word.value().value() + ".");
     }
 
     if (next_is(Token::Kind::OpenCurly))

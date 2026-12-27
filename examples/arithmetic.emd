@@ -1,15 +1,15 @@
 # expect-exit: 21
 
 # * and / are worked out before + and -.
-let a = 2 + 3 * 4;          # 14
+def a = 2 + 3 * 4;          # 14
 
 # Parentheses change the order.
-let b = (2 + 3) * 4;        # 20
+def b = (2 + 3) * 4;        # 20
 
 # Division drops the remainder.
-let c = 7 / 2;              # 3
+def c = 7 / 2;              # 3
 
 # Numbers can go below zero.
-let d = (0 - 10) / 2;       # -5
+def d = (0 - 10) / 2;       # -5
 
 return a + b + d - c - 5;

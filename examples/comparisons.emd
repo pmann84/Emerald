@@ -1,8 +1,8 @@
 # expect-exit: 63
 
-let small = 3;
-let big = 8;
-let score = 0;
+def small = 3;
+def big = 8;
+mut score = 0;
 
 # A comparison gives 1 if it is true, or 0 if it is not.
 if (small < big)   { score = score + 1; }

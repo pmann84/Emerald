@@ -1,5 +1,5 @@
 # expect-exit: 7
-let x = 0;
+mut x = 0;
 while (x) {
     x = 9;
 }

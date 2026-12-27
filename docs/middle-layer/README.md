@@ -14,8 +14,8 @@ flowchart LR
 This program
 
 ```
-let number = 1;
-let total = 0;
+mut number = 1;
+mut total = 0;
 while (number <= 3) {
     total = total + number;
     number = number + 1;
@@ -89,7 +89,7 @@ Each step and each end of a block also remembers which line of the source it cam
 | `lib/ir/ir.hpp` | The parts described above |
 | `lib/ir/printer.cpp` | Prints them |
 | `lib/ir/checker.cpp` | Finds mistakes that the compiler made while building them. It runs on every program |
-| `src/ir_generator.cpp` | Turns the syntax tree into the middle layer, and reports undeclared and repeated variables |
+| `src/ir_generator.cpp` | Turns the syntax tree into the middle layer, and reports undeclared variables, repeated variables and changes to a `def` |
 | `src/nasm_backend.cpp` | Turns the middle layer into assembly for Linux and Windows |
 
 The backend is as simple as possible. Every slot and value lives on the stack, and each step loads what it needs into

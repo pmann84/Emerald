@@ -36,7 +36,8 @@ $$
 [\text{Scope}] &= \text{ ``\{'', \{[Stmt]\}, ``\}'';} \\
 \\
 [\text{Stmt}] &= \text{``return'', [Expr], [Terminator]} \\ 
-&| \space \text{``let'', [Identifier], ``='', [Expr], [Terminator]} \\
+&| \space \text{``def'', [Identifier], ``='', [Expr], [Terminator]} \\
+&| \space \text{``mut'', [Identifier], ``='', [Expr], [Terminator]} \\
 &| \space [\text{Identifier}], \text{``=''}, [\text{Expr}], [\text{Terminator}] \\
 &| \space [\text{Scope}] \\
 &| \space [\text{Comment}] \\

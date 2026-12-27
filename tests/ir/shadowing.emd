@@ -1,6 +1,6 @@
-let x = 1;
+mut x = 1;
 {
-    let x = x + 1;
+    mut x = x + 1;
     x = x * 2;
 }
 return x;

@@ -2,8 +2,8 @@
 
 # The jump over the else if comes just before its condition, and is on the same line. A debugger can only
 # stop at the condition if the two are kept apart
-let a = 0;
-let b = 1;
+mut a = 0;
+def b = 1;
 
 if (a) {
     if (b) {

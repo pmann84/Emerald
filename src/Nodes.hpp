@@ -94,10 +94,12 @@ namespace Node {
             Expr* returnExpr;
         };
 
-        struct Let
+        // Creates a variable
+        struct Variable
         {
             Token identifier;
-            Expr* letExpr;
+            Expr* expr = nullptr;
+            bool can_change = false; // true for mut, and false for def
         };
 
         struct Assign
@@ -108,7 +110,7 @@ namespace Node {
     }
     struct Stmt
     {
-        std::variant<Statement::Return*, Statement::Let*, Scope*, Statement::If*, Statement::Assign*, Statement::While*> stmt;
+        std::variant<Statement::Return*, Statement::Variable*, Scope*, Statement::If*, Statement::Assign*, Statement::While*> stmt;
         size_t line = 0; // where it starts in the source
     };
 

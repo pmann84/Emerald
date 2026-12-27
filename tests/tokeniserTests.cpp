@@ -41,7 +41,7 @@ TEST(TokeniserTests, TestCommentOnLine)
 {
     std::string testFilename = "test.emd";
     ErrorHandler handler;
-    const std::string source = "let x = 10; # this is a comment";
+    const std::string source = "def x = 10; # this is a comment";
     Tokeniser tokeniser(source, testFilename, handler);
 
     const auto tokens = tokeniser.tokenise();
@@ -49,7 +49,7 @@ TEST(TokeniserTests, TestCommentOnLine)
     ASSERT_EQ(tokens.size(), 5);
 
     // Check token kinds
-    EXPECT_EQ(tokens[0].kind(), Token::Kind::Let);
+    EXPECT_EQ(tokens[0].kind(), Token::Kind::Def);
     EXPECT_EQ(tokens[1].kind(), Token::Kind::Identifier);
     EXPECT_EQ(tokens[2].kind(), Token::Kind::Equals);
     EXPECT_EQ(tokens[3].kind(), Token::Kind::IntLit);
@@ -60,11 +60,11 @@ TEST(TokeniserTests, TestCommentOnLine)
     EXPECT_EQ(tokens[3].value(), "10");
 }
 
-TEST(TokeniserTests, TestTokenInfoOnLetStatementIsCorrect)
+TEST(TokeniserTests, TestTokenInfoOnDefStatementIsCorrect)
 {
     std::string testFilename = "test.emd";
     ErrorHandler handler;
-    const std::string source = "let x = 10;";
+    const std::string source = "def x = 10;";
     Tokeniser tokeniser(source, testFilename, handler);
 
     const auto tokens = tokeniser.tokenise();
@@ -147,7 +147,7 @@ TEST(TokeniserTests, TestTokenInfoOnMultilineStatementWithCommentIsCorrect)
 {
     std::string testFilename = "test.emd";
     ErrorHandler handler;
-    const std::string source = "let x = 10;\nreturn 10; # A comment";
+    const std::string source = "def x = 10;\nreturn 10; # A comment";
     Tokeniser tokeniser(source, testFilename, handler);
 
     const auto tokens = tokeniser.tokenise();
@@ -235,7 +235,7 @@ TEST(TokeniserTests, TestPositionIsCorrectAfterWindowsLineEndings)
 TEST(TokeniserTests, TestTokenisingTwiceGivesTheSameResult)
 {
     ErrorHandler handler;
-    Tokeniser tokeniser("let x\n= 1;", "test.emd", handler);
+    Tokeniser tokeniser("def x\n= 1;", "test.emd", handler);
 
     const auto first = tokeniser.tokenise();
     const auto second = tokeniser.tokenise();
