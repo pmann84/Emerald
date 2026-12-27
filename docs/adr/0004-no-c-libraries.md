@@ -15,4 +15,4 @@ drivers. Windows and GPUs can only be reached that way.
 
 - Graphics, web and secure connections take longer to build, because no existing library can be reused.
 - User programs cannot call system libraries, so anything they need must be offered by the standard library.
-- This covers Emerald programs, not the compiler, which is C++ and uses LLVM.
+- This covers Emerald programs, not the compiler, which is written in C++.

@@ -10,6 +10,8 @@ compiler.
 | [arithmetic.emd](arithmetic.emd) | `+ - * /`, order of operations and negative numbers |
 | [scopes.emd](scopes.emd) | Inner scopes, and variables that hide outer ones |
 | [if_else.emd](if_else.emd) | Choosing between blocks with `if`, `else if` and `else` |
+| [comparisons.emd](comparisons.emd) | `== != < > <= >=` |
+| [while_loops.emd](while_loops.emd) | Repeating a block while a condition is true |
 | [tour.emd](tour.emd) | Everything above in one program |
 
 ## Running one
@@ -18,6 +20,8 @@ compiler.
 Emerald examples/variables.emd -out variables
 ./variables; echo $?
 ```
+
+In PowerShell on Windows, run the last line as `./variables.exe; $LASTEXITCODE`.
 
 Emerald can't print yet, so each program returns its answer as its exit code. On Linux an exit code only goes from 0 to
 255.

@@ -1,0 +1,13 @@
+# expect-exit: 55
+
+# The block runs again and again for as long as the condition is true.
+let number = 1;
+let total = 0;
+
+while (number <= 10) {
+    total = total + number;
+    number = number + 1;
+}
+
+# 1 + 2 + 3 and so on, up to 10.
+return total;

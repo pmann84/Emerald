@@ -1,0 +1,4 @@
+# expect-error: Ln 2:8: Expected an expression in the while condition.
+while () {
+    return 1;
+}

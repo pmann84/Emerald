@@ -5,12 +5,14 @@ their own records in [`docs/adr`](../adr). The starting point is described in th
 
 ## Goal
 
-A typed, compiled language with the power of C++, the safety of Rust and the ease of use of Go or Python. It is for
-real use, mainly by its author, so the language can still change freely.
+A typed, compiled language with the power of C++, the safety of Rust and the ease of use of Go or Python. It is an
+educational project that is also for real use, mainly by its author, so the language can still change freely.
 
 - The first real program to aim for is a command-line tool.
 - Programs run on Linux and Windows from the start. Mac is undecided.
 - Tooling is part of the language, not an extra.
+- We build the whole thing ourselves. Dependencies are limited to the author's own libraries where possible.
+- Programs should be as fast as our own compiler can make them. C++ speed is the aim, and will take years to approach.
 
 ## The language
 
@@ -54,8 +56,11 @@ fn finish(var task: Task) {
 
 ## The compiler
 
-- Stays in C++. The tokeniser and parser are kept and fixed. The syntax tree storage and code generator are replaced.
-- LLVM optimises the program and produces the assembly.
+- Stays in C++. The tokeniser, parser and syntax tree are kept and fixed. The code generator is replaced.
+- A typed middle layer sits between the parser and the assembly. Safety checks and optimisations work on it.
+- The backend is our own. It has no LLVM or other compiler framework in it.
+- The only libraries it uses are the author's own, such as Sage. GoogleTest is used for tests, and is not part of the
+  compiler.
 
 ## Standard library
 
@@ -81,17 +86,18 @@ fn finish(var task: Task) {
 ## Proposed build order
 
 1. **Foundations:** build on Linux and Windows, fix the tokeniser and parser bugs in the audit, repair the tests, and
-   run the examples as tests. The current generator only makes Linux programs, so examples run on Linux only until
-   step 2.
-2. **LLVM:** a typed syntax tree and LLVM code generation for today's features, on both systems, with line numbers
-   for debuggers.
-3. **Core language:** `let` and `var`, basic types, comparisons, loops, functions, strings and printing.
+   run the examples as tests. The `windows-support` branch then adds Windows programs, `while` loops and comparisons.
+2. **Backend:** a typed middle layer between the parser and the assembly, then line numbers for debuggers, then keeping
+   values in registers. Today's features only.
+3. **Core language:** `let` and `var`, basic types, `for` loops, functions, strings and printing.
 4. **Project tool:** `emerald new`, `build`, `run` and `test`.
 5. **Classes and memory:** ownership, lending, optional values and errors, then inheritance and templates.
 6. **First command-line tool:** collections, files and program arguments.
 7. **Threads, sockets, HTTP and web sockets.**
 8. **Graphics.**
 9. **HTTPS.**
+
+Optimisations such as inlining are added bit by bit from step 3 onwards.
 
 Packages, editor support and the formatter fit in after step 6, in an order to be agreed.
 
@@ -104,6 +110,7 @@ These were not discussed. They are proposals until confirmed.
 - A program starts at `fn main()`, replacing today's top-level statements.
 - A parent class with no data can be inherited by several routes, so it can act as an interface.
 - The file ending stays `.emd`.
+- NASM and the system linkers (`ld` and `link.exe`) stay for now. Our own assembler and linker could replace them later.
 
 ## Still to design
 

@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <string>
 
-struct Variable
+struct variable
 {
     std::string name;
     size_t stackPosition;

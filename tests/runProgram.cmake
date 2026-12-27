@@ -46,6 +46,9 @@ if (NOT COMPILE_RESULT STREQUAL "0")
     message(FATAL_ERROR "The compiler failed with ${COMPILE_RESULT}\n${COMPILE_OUTPUT}")
 endif ()
 
+if (CMAKE_HOST_WIN32)
+    set(NAME "${NAME}.exe")
+endif ()
 execute_process(
         COMMAND "${WORK_DIR}/${NAME}"
         WORKING_DIRECTORY "${WORK_DIR}"

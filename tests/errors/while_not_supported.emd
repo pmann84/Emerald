@@ -1,4 +1,0 @@
-# expect-error: Ln 2:1: while loops are not supported yet.
-while (1) {
-    return 1;
-}

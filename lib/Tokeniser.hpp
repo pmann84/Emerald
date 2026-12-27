@@ -30,5 +30,6 @@ private:
     ErrorHandler& m_errorHandler;
 
     static std::map<char, Token::Kind> SymbolTokenMap;
+    static std::map<std::string, Token::Kind> TwoSymbolTokenMap;
     static std::map<std::string, Token::Kind> KeywordTokenMap;
 };

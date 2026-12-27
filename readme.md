@@ -16,10 +16,8 @@ You can see the language grammar in the [`docs` folder of this repo](docs/Gramma
 - Variable assignment and reassignment (assignment using `let`)
 - Basic mathematical expressions using `+`, `-`, `*`, `/`
 - If/else-if/else statements (`if (...) {} else if (...) {} else {}`)
-
-### Features in progress
-- While loop (`while (...) {}`)
-- Relational and equality expressions (`==`, `!=`, `<`, `>`, `<=`, `>=`)
+- While loops (`while (...) {}`)
+- Comparisons (`==`, `!=`, `<`, `>`, `<=`, `>=`)
 
 ### Up-and-Coming Features
 - For loop
@@ -37,12 +35,11 @@ is a far off dream for now), and will use various homebrew C++ libraries of my o
 thing here is that we most of the compiler sections will be written from scratch not using any lexing or parsing 
 frameworks. 
 
-The compiler builds on Linux and Windows with CMake 3.22 or later and a C++23 compiler. The programs it produces run on 
-Linux only for now, and need `nasm` and `ld` to assemble and link them. LLVM will replace that step and add Windows 
-programs.
+The compiler builds on Linux and Windows with CMake 3.22 or later and a C++23 compiler. Compiled programs run on the 
+system they were compiled on, and need `nasm` plus a linker: `ld` on Linux, or `link.exe` from Visual Studio on Windows.
 
 ## Compiling a file
-To compile a simple Emerald file, launch a WSL terminal and simply run
+To compile a simple Emerald file, run
 ```bash
 Emerald <path/to/emd file> -out test
 ```
@@ -50,7 +47,7 @@ here the argument passed to `-out` will be the name of the executable. You can t
 ```bash
 ./test; echo $?
 ```
-which will also print out the error code. The compiler itself exits with 1 if anything goes wrong.
+which will also print out the error code. On Windows the program is `test.exe`. The compiler itself exits with 1 if anything goes wrong.
 
 ## Compiler Development
 ### Checkout
@@ -77,11 +74,22 @@ ctest --test-dir build --output-on-failure
 The [`tests` folder](tests/README.md) explains the different kinds of test and how to add one. They run on Linux and Windows 
 for every pull request.
 
-### Setting up for Windows
-The compiler builds on Windows, but the programs it produces need Linux, so use WSL to run them. To set up CLion with WSL
-- Install a WSL instance (I use Ubuntu but whatever you like)
-- Setup your WSL instance for C++ development
-  - C++ and tools `sudo apt-get install build-essential gdb`
-  - CMake `sudo apt-get install cmake`
-  - nasm `sudo apt install nasm`
-- Open CLion and create build configurations using the WSL toolchain (should auto-detect everything).
+### Setup on Windows
+I use CLion with the MSVC or MinGW toolchain. Install
+- Visual Studio 2022 or its Build Tools, with the C++ tools and the Windows SDK. Emerald finds the newest version itself
+- CMake, if your IDE doesn't include it
+- NASM, from the [website](https://www.nasm.us), and add its folder to your path
+
+You can also follow the Linux steps in WSL. CLion finds a WSL toolchain on its own.
+
+### Setup on Linux
+- C++ and tools `sudo apt-get install build-essential gdb`, with GCC 13 or later for C++23
+- CMake `sudo apt-get install cmake`
+- NASM `sudo apt-get install nasm`
+
+If your version of Ubuntu has an older GCC, add a newer one with
+```shell
+sudo add-apt-repository ppa:ubuntu-toolchain-r/test
+sudo apt-get install gcc-13 g++-13
+```
+and pass `-DCMAKE_C_COMPILER=gcc-13 -DCMAKE_CXX_COMPILER=g++-13` when you configure.

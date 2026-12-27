@@ -1,0 +1,6 @@
+# expect-exit: 7
+let x = 0;
+while (x) {
+    x = 9;
+}
+return x + 7;

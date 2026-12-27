@@ -243,3 +243,20 @@ TEST(TokeniserTests, TestTokenisingTwiceGivesTheSameResult)
     EXPECT_EQ(first.back().info().value().Line, second.back().info().value().Line);
     EXPECT_EQ(first.back().info().value().Pos, second.back().info().value().Pos);
 }
+
+TEST(TokeniserTests, TestTwoCharacterOperatorsAreSingleTokens)
+{
+    ErrorHandler handler;
+    Tokeniser tokeniser("== != <= >= < > = !", "test.emd", handler);
+
+    const auto tokens = tokeniser.tokenise();
+    ASSERT_EQ(tokens.size(), 8);
+    EXPECT_EQ(tokens[0].kind(), Token::Kind::EqualsEquals);
+    EXPECT_EQ(tokens[1].kind(), Token::Kind::NotEquals);
+    EXPECT_EQ(tokens[2].kind(), Token::Kind::LessThanEquals);
+    EXPECT_EQ(tokens[3].kind(), Token::Kind::GreaterThanEquals);
+    EXPECT_EQ(tokens[4].kind(), Token::Kind::LessThan);
+    EXPECT_EQ(tokens[5].kind(), Token::Kind::GreaterThan);
+    EXPECT_EQ(tokens[6].kind(), Token::Kind::Equals);
+    EXPECT_EQ(tokens[7].kind(), Token::Kind::Exclamation);
+}

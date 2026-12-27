@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -29,8 +30,16 @@ inline std::ostream& operator<<(std::ostream& os, const Message& error)
     return os;
 }
 
-inline Message makeError(Token::Info info, std::string description) {
+inline Message make_error(const Token::Info& info, std::string description) {
     return { .Kind = Message::Kind::Error, .Info = info, .Description = std::move(description) };
+}
+
+// Joins the parts of the description together, and reports them at the token
+template<typename... DescArgT>
+Message make_error(const Token& token, const DescArgT&... description) {
+    std::stringstream ss;
+    (ss << ... << description);
+    return make_error(token.info().value_or(Token::Info{}), ss.str());
 }
 
 class ErrorHandler

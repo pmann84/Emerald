@@ -1,0 +1,19 @@
+# expect-exit: 63
+
+let small = 3;
+let big = 8;
+let score = 0;
+
+# A comparison gives 1 if it is true, or 0 if it is not.
+if (small < big)   { score = score + 1; }
+if (big > small)   { score = score + 2; }
+if (small <= 3)    { score = score + 4; }
+if (big >= 8)      { score = score + 8; }
+if (small == 3)    { score = score + 16; }
+if (small != big)  { score = score + 32; }
+
+# These are all false, so they add nothing.
+if (small > big)   { score = score + 100; }
+if (small == big)  { score = score + 100; }
+
+return score;
