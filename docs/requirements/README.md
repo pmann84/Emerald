@@ -81,11 +81,10 @@ fn finish(var task: Task) {
 ## Proposed build order
 
 1. **Foundations:** build on Linux and Windows, fix the tokeniser and parser bugs in the audit, repair the tests, and
-   run the examples as tests. The current generator only makes Linux programs, so examples run on Linux only until
-   step 2.
+   run the examples as tests. The `windows-support` branch then adds Windows programs, `while` loops and comparisons.
 2. **LLVM:** a typed syntax tree and LLVM code generation for today's features, on both systems, with line numbers
    for debuggers.
-3. **Core language:** `let` and `var`, basic types, comparisons, loops, functions, strings and printing.
+3. **Core language:** `let` and `var`, basic types, `for` loops, functions, strings and printing.
 4. **Project tool:** `emerald new`, `build`, `run` and `test`.
 5. **Classes and memory:** ownership, lending, optional values and errors, then inheritance and templates.
 6. **First command-line tool:** collections, files and program arguments.
