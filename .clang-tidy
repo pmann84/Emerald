@@ -1,0 +1,24 @@
+# Checks code against the C++ Core Guidelines. docs/coding-standards/README.md explains the choices.
+Checks: >
+  -*,
+  clang-diagnostic-*,
+  clang-analyzer-*,
+  cppcoreguidelines-*,
+  bugprone-*,
+  performance-*,
+  google-global-names-in-headers,
+  misc-const-correctness,
+  misc-definitions-in-headers,
+  misc-unused-parameters,
+  modernize-use-nullptr,
+  modernize-use-using,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-unchecked-optional-access,
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -performance-enum-size
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*'
+CheckOptions:
+  cppcoreguidelines-avoid-magic-numbers.IgnorePowersOf2IntegerValues: true
+  performance-move-const-arg.CheckTriviallyCopyableMove: false
