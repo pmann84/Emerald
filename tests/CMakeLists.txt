@@ -5,10 +5,12 @@ add_executable(${PROJECT_NAME})
 target_sources(${PROJECT_NAME} PRIVATE
         tokeniserTests.cpp
         irCheckerTests.cpp
+        nasmBackendTests.cpp
+        ${PROJECT_SOURCE_DIR}/src/nasm_backend.cpp
 )
 
 get_target_property(EmeraldLib_INCLUDES EmeraldLib INCLUDE_DIRECTORIES)
-target_include_directories(${PROJECT_NAME} PRIVATE ${EmeraldLib_INCLUDES})
+target_include_directories(${PROJECT_NAME} PRIVATE ${EmeraldLib_INCLUDES} ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(${PROJECT_NAME}
         PUBLIC EmeraldLib
         PUBLIC gtest_main

@@ -79,11 +79,13 @@ public:
     // Makes room on the stack for a function's variables and values. They sit just below rbp
     void reserve_stack(size_t bytes) {
         move("rbp", "rsp");
-        if (m_target == target::windows_x64) {
-            // Windows only adds stack memory one 4096 byte page at a time, as each page is touched
+        if (m_target == target::windows_x64 && bytes > 0) {
+            // Windows only adds stack memory one 4096 byte page at a time, as each page is touched.
+            // The last touch is at the very end, so that whatever is called next starts within reach
             for (size_t touched = 4096; touched < bytes; touched += 4096) {
                 move("qword [rbp - " + std::to_string(touched) + "]", "0");
             }
+            move("qword [rbp - " + std::to_string(bytes) + "]", "0");
         }
         sub("rsp", std::to_string(bytes));
     }

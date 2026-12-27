@@ -41,13 +41,33 @@ namespace {
             std::optional<ir::value_id> set;
         };
 
+        static std::optional<ir::value_id> value_in(const ir::operand& operand)
+        {
+            const auto* value = std::get_if<ir::value_id>(&operand);
+            return value != nullptr ? std::optional(*value) : std::nullopt;
+        }
+
+        // The value that the end of a block reads, if it reads one
+        static std::optional<ir::value_id> value_in(const ir::terminator& end)
+        {
+            if (const auto* branch = std::get_if<ir::branch>(&end))
+            {
+                return value_in(branch->condition);
+            }
+            if (const auto* leave = std::get_if<ir::leave>(&end))
+            {
+                return value_in(leave->result);
+            }
+            return {};
+        }
+
         static step_values values_in(const ir::instruction& step)
         {
             step_values values;
             const auto use = [&values](const ir::operand& operand) {
-                if (const auto* value = std::get_if<ir::value_id>(&operand))
+                if (const auto value = value_in(operand))
                 {
-                    values.used.push_back(*value);
+                    values.used.push_back(value.value());
                 }
             };
             if (const auto* load = std::get_if<ir::load>(&step))
@@ -80,9 +100,14 @@ namespace {
                 }
                 if (values.set.has_value())
                 {
-                    // Until a use is found, assume it is for the end of the block
+                    // A value that no step uses keeps its place
                     m_last_uses[values.set->index] = step_count;
                 }
+            }
+            // The end of the block comes after every step, so its value has to last until then
+            if (const auto value = value_in(block.end.value()))
+            {
+                m_last_uses[value->index] = step_count;
             }
 
             std::vector<size_t> free_places;
