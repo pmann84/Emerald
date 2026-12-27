@@ -18,6 +18,9 @@ You don't need to read them from start to finish. Look up the rule when a check 
   report several. Don't let an exception for one reach the user.
 - **No `const` or reference members in a class that can be copied or moved** 
   ([C.12](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-constref)). Keep a pointer instead.
+- **Every header includes what it needs**, so that it compiles on its own 
+  ([SF.11](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rs-contained)). The check compiles changed headers 
+  by themselves, and fails on one that doesn't.
 - **No casts that hide a problem** ([ES.48](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#res-casts)).
 
 ## Where we differ
@@ -52,6 +55,7 @@ argv.push_back(const_cast<char*>(argument.c_str()));
 | `cppcoreguidelines-pro-bounds-constant-array-index` | Asks for GSL |
 | `bugprone-easily-swappable-parameters` | Objects to any two parameters of the same type in a row |
 | `bugprone-unchecked-optional-access` | Can't follow a check made in another function, as the parser does |
+| `cppcoreguidelines-avoid-magic-numbers`, in tests only | Expected values are clearer written out |
 | `performance-enum-size` | Saves a few bytes at the cost of noisier enums |
 
 ## Layout

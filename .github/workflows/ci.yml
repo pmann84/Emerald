@@ -47,4 +47,6 @@ jobs:
       - name: Install clang-tidy
         run: sudo apt-get update && sudo apt-get install -y clang-tidy-18
       - name: Check the changed lines
-        run: scripts/checkStandards.sh "origin/${{ github.base_ref }}"
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: scripts/checkStandards.sh "origin/$BASE_BRANCH"
