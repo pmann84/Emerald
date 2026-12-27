@@ -1,6 +1,7 @@
 #include "nasm_backend.hpp"
 
 #include "assembly_builder.hpp"
+#include "overloaded.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -50,15 +51,11 @@ namespace {
         // The value that the end of a block reads, if it reads one
         static std::optional<ir::value_id> value_in(const ir::terminator& end)
         {
-            if (const auto* branch = std::get_if<ir::branch>(&end))
-            {
-                return value_in(branch->condition);
-            }
-            if (const auto* leave = std::get_if<ir::leave>(&end))
-            {
-                return value_in(leave->result);
-            }
-            return {};
+            return std::visit(overloaded{
+                [](const ir::jump&) -> std::optional<ir::value_id> { return {}; },
+                [](const ir::branch& branch) { return value_in(branch.condition); },
+                [](const ir::leave& leave) { return value_in(leave.result); }
+            }, end);
         }
 
         static step_values values_in(const ir::instruction& step)
@@ -70,20 +67,15 @@ namespace {
                     values.used.push_back(value.value());
                 }
             };
-            if (const auto* load = std::get_if<ir::load>(&step))
-            {
-                values.set = load->result;
-            }
-            else if (const auto* store = std::get_if<ir::store>(&step))
-            {
-                use(store->from);
-            }
-            else if (const auto* binary = std::get_if<ir::binary>(&step))
-            {
-                use(binary->lhs);
-                use(binary->rhs);
-                values.set = binary->result;
-            }
+            std::visit(overloaded{
+                [&](const ir::load& load) { values.set = load.result; },
+                [&](const ir::store& store) { use(store.from); },
+                [&](const ir::binary& binary) {
+                    use(binary.lhs);
+                    use(binary.rhs);
+                    values.set = binary.result;
+                }
+            }, step);
             return values;
         }
 

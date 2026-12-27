@@ -98,5 +98,5 @@ with hundreds of thousands of variables could run out of stack. Keeping values i
 1. Add it to `ir.hpp`.
 2. The printer, the checker and the backend each stop compiling until they handle it. The same goes for a new operation
    in the printer and the backend.
-3. Tell the backend's `stack_layout` which values it uses and sets.
+3. Tell the backend's `stack_layout` which values it uses and sets. This won't compile either until you do.
 4. Produce it in `ir_generator.cpp`, and add a test to `tests/ir`.
