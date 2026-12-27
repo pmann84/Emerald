@@ -1,0 +1,2 @@
+# expect-error: Ln 2:11: Unexpected }.
+return 1; }

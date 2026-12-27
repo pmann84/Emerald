@@ -1,0 +1,7 @@
+# expect-exit: 0
+let a = 0 - 10;
+let b = a / 2;
+if (b + 5) {
+    return 1;
+}
+return 0;

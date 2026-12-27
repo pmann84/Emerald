@@ -1,0 +1,10 @@
+# expect-exit: 15
+
+# let creates a variable. Names can use letters, digits and underscores.
+let width = 4;
+let half_height = 3;
+
+# A variable can be given a new value.
+width = width + 1;
+
+return width * half_height;

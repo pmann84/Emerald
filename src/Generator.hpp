@@ -15,6 +15,8 @@ public:
     [[nodiscard]] std::string generateProgram();
     std::stringstream& output();
     std::vector<Variable>& variables();
+    // Returns nullptr if there is no such variable
+    const Variable* findVariable(const std::string& name) const;
     std::vector<size_t>& scopes();
     ErrorHandler& errors();
     size_t stackLocation() const;

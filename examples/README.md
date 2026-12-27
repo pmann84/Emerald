@@ -1,0 +1,34 @@
+# Emerald examples
+
+One small program for each feature of the language. Each one is also a test, so they always work with the current
+compiler.
+
+| Program | Shows |
+|---|---|
+| [comments.emd](comments.emd) | Single line and multi-line comments |
+| [variables.emd](variables.emd) | Creating variables and changing them |
+| [arithmetic.emd](arithmetic.emd) | `+ - * /`, order of operations and negative numbers |
+| [scopes.emd](scopes.emd) | Inner scopes, and variables that hide outer ones |
+| [if_else.emd](if_else.emd) | Choosing between blocks with `if`, `else if` and `else` |
+| [tour.emd](tour.emd) | Everything above in one program |
+
+## Running one
+
+```shell
+Emerald examples/variables.emd -out variables
+./variables; echo $?
+```
+
+Emerald can't print yet, so each program returns its answer as its exit code. On Linux an exit code only goes from 0 to
+255.
+
+## Adding one
+
+Add a `.emd` file to this folder with the exit code you expect in a comment, and list it in the table above:
+
+```
+# expect-exit: 42
+return 42;
+```
+
+The next build picks it up as a test.

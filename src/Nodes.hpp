@@ -2,6 +2,7 @@
 
 #include <Token.hpp>
 
+#include <optional>
 #include <variant>
 #include <vector>
 

@@ -1,8 +1,12 @@
 #pragma once
 
-#include <string>
-#include <vector>
+#include "Token.hpp"
+
+#include <algorithm>
 #include <iostream>
+#include <string>
+#include <utility>
+#include <vector>
 
 struct Message
 {

@@ -1,6 +1,7 @@
 #include "Generator.hpp"
 #include "NodeVisitor.hpp"
 
+#include <algorithm>
 #include <sstream>
 
 Generator::Generator(Node::Program root, ErrorHandler& errorHandler) : m_root(std::move(root)), m_errorHandler(errorHandler)
@@ -12,18 +13,14 @@ std::string Generator::generateProgram()
 {
     output() <<"global _start\n\n_start:\n";
 
-    if (!m_root.statements.empty()) {
-        for (const auto statement: m_root.statements) {
-            generateStatement(statement);
-        }
+    for (const auto* statement : m_root.statements) {
+        generateStatement(statement);
     }
-    else {
-        // TODO: Consider whether this needs to be done all the time or not as a fallback?
-        // Handle empty program
-        output() << "\tmov rax, 60\n";
-        output() << "\tmov rdi, 0\n";
-        output() << "\tsyscall\n";
-    }
+
+    // A program that doesn't return still has to exit
+    output() << "\tmov rax, 60\n";
+    output() << "\tmov rdi, 0\n";
+    output() << "\tsyscall\n";
     return output().str();
 }
 
@@ -103,6 +100,16 @@ std::vector<Variable> &Generator::variables()
     return m_variables;
 }
 
+const Variable* Generator::findVariable(const std::string& name) const
+{
+    // Search from the newest variable so that inner scopes hide outer ones
+    const auto it = std::find_if(
+            m_variables.rbegin(),
+            m_variables.rend(),
+            [&name](const Variable& var) { return var.name == name; });
+    return it == m_variables.rend() ? nullptr : &*it;
+}
+
 std::vector<size_t> &Generator::scopes()
 {
     return m_scopes;
@@ -129,8 +136,7 @@ void Generator::endScope()
     // stack grows from the top to adding is popping off!
     m_outputStream << "\tadd rsp, " << popCount * 8 << "\n";
     m_stackLocation -= popCount;
-//    m_variables = std::vector<Variable>(m_variables.begin(), m_variables.begin() + popCount);
-    for (auto i = 0; i < popCount; ++i)
+    for (size_t i = 0; i < popCount; ++i)
     {
         m_variables.pop_back();
     }
@@ -143,4 +149,3 @@ std::string Generator::createLabel()
     ss << "L" << m_labelIndex++;
     return ss.str();
 }
-

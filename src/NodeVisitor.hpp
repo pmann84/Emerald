@@ -2,8 +2,7 @@
 
 #include <string>
 #include <sstream>
-#include <cassert>
-#include <ranges>
+#include <algorithm>
 #include "Nodes.hpp"
 
 class Generator;
@@ -32,26 +31,18 @@ public:
 
     void operator()(const Node::Identifier* indentExpr)
     {
-        std::string identifier = indentExpr->identifier.value().value();
-        auto it = std::find_if(
-                variables().begin(),
-                variables().end(),
-                [&identifier](const Variable& var) { return var.name == identifier; });
-        if (it == variables().end())
+        const std::string identifier = indentExpr->identifier.value().value();
+        const Variable* variable = generator().findVariable(identifier);
+        if (variable == nullptr)
         {
-            std::stringstream errorSs;
-            errorSs << "Undeclared variable " << identifier;
-            const auto error = makeError({}, errorSs.str());
-            errors() << error;
+            errors() << makeError(indentExpr->identifier.info().value(), "Undeclared variable " + identifier + ".");
             return;
         }
 
-        const auto identLocation = it->stackPosition;
-        const auto offset = generator().stackLocation() - identLocation - 1;
+        const auto offset = generator().stackLocation() - variable->stackPosition - 1;
         // This pushes a copy of the item in rsp + offset to the top of the stack.
         // We * 8 here because it's the size in bytes (64bit -> 8, 32bit -> 4)
         generator().push("QWORD [rsp + " + std::to_string(offset * 8) + "]");
-
     }
     void operator()(const Node::IntLiteral* intLitExpr)
     {
@@ -107,7 +98,7 @@ public:
 
         generator().pop("rax");
         generator().pop("rbx");
-        output() << "\tmul rbx\n";
+        output() << "\timul rax, rbx\n";
         generator().push("rax");
     }
     void operator()(const Node::BinaryExpr::Minus* minus)
@@ -129,7 +120,9 @@ public:
 
         generator().pop("rax");
         generator().pop("rbx");
-        output() << "\tdiv rbx\n";
+        // cqo extends the sign of rax into rdx, which idiv reads as the top half of the number
+        output() << "\tcqo\n";
+        output() << "\tidiv rbx\n";
         generator().push("rax");
     }
 };
@@ -141,20 +134,14 @@ public:
     void operator()(const Node::Statement::Let* letStatement)
     {
         size_t offset = 0;
-        const auto ss = scopes();
         if (!scopes().empty())
         {
             offset = scopes().back();
-            if (offset < 0 || offset > variables().size())
-            {
-                offset = 0;
-            }
         }
         auto it = std::find_if(
                 variables().begin() + offset,
                 variables().end(),
                 [&letStatement](const Variable& var) { return var.name == letStatement->identifier.value().value(); });
-//        if (variables().contains(letStatement->identifier.Value.value()))
         if (it != variables().end())
         {
             std::stringstream errorSs;
@@ -162,27 +149,22 @@ public:
             const auto error = makeError(letStatement->identifier.info().value(), errorSs.str());
             errors() << error;
         } else {
-            variables().push_back({ .name = letStatement->identifier.value().value(), .stackPosition = generator().stackLocation() });
+            // The variable only exists after its expression, so "let x = x;" uses an outer x
+            const auto stackPosition = generator().stackLocation();
             generator().generateExpr(letStatement->letExpr); // This inserts the variable onto the stack
+            variables().push_back({ .name = letStatement->identifier.value().value(), .stackPosition = stackPosition });
         }
     }
     void operator()(const Node::Statement::Assign* assignStatement) {
-        const auto it = std::ranges::find_if(
-                variables(),
-                [&assignStatement](const Variable& var) {
-                    return var.name == assignStatement->identifier.value().value();
-                });
-        if (it == variables().end()) {
-            std::stringstream errorSs;
-            errorSs << "Undeclared identifier " << assignStatement->identifier.value().value() << ".";
-            const auto error = makeError(assignStatement->identifier.info().value(), errorSs.str());
-            errors() << error;
+        const std::string identifier = assignStatement->identifier.value().value();
+        const Variable* variable = generator().findVariable(identifier);
+        if (variable == nullptr) {
+            errors() << makeError(assignStatement->identifier.info().value(), "Undeclared variable " + identifier + ".");
         } else {
-            generator().generateExpr(assignStatement->assignExpr); // This evaluates the expression and inserts the variable onto the stack
+            generator().generateExpr(assignStatement->assignExpr); // This evaluates the expression onto the stack
             generator().pop("rax");
 
-            const auto identLocation = it->stackPosition;
-            const auto offset = generator().stackLocation() - identLocation - 1;
+            const auto offset = generator().stackLocation() - variable->stackPosition - 1;
             generator().move("[rsp + " + std::to_string(offset * 8) + "]", "rax");
         }
     }

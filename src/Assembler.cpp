@@ -1,6 +1,6 @@
 #include "Assembler.hpp"
+#include "Process.hpp"
 
-#include <sstream>
 #include <fstream>
 #include <iostream>
 
@@ -8,25 +8,21 @@ Assembler::Assembler(const std::string& outName) : m_outName(outName)
 {
 }
 
-void Assembler::generate(const std::string& asmStr)
+bool Assembler::generate(const std::string& asmStr)
 {
-    const auto outputFilename = generateOutputFilename();
+    const auto asmFilename = m_outName + ".asm";
 
     // Output to a file for assemblage and linking
     {
-        std::fstream outputFile(outputFilename, std::ios::out);
+        std::ofstream outputFile(asmFilename);
         outputFile << asmStr;
+        outputFile.close();
+        if (!outputFile)
+        {
+            std::cerr << "Error: Could not write " << asmFilename << std::endl;
+            return false;
+        }
     }
 
-    std::stringstream assembleCmd;
-    assembleCmd << "nasm -felf64 " << outputFilename;
-    std::cout << assembleCmd.str() << std::endl;
-    std::system(assembleCmd.str().c_str());
-}
-
-std::string Assembler::generateOutputFilename()
-{
-    std::stringstream outputFilenameSs;
-    outputFilenameSs << "./" << m_outName << ".asm";
-    return outputFilenameSs.str();
+    return runProcess({ "nasm", "-felf64", asmFilename, "-o", m_outName + ".o" });
 }

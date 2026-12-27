@@ -18,5 +18,6 @@ add_subdirectory(lib)
 add_subdirectory(src)
 
 if (PROJECTEMERALD_ENABLE_TESTS)
+    enable_testing()
     add_subdirectory(tests)
 endif ()

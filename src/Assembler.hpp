@@ -7,10 +7,8 @@ class Assembler
 public:
     explicit Assembler(const std::string& outName);
 
-    void generate(const std::string& asmStr);
-
-private:
-    std::string generateOutputFilename();
+    // Returns false if the assembly could not be written or assembled
+    [[nodiscard]] bool generate(const std::string& asmStr);
 
 private:
     std::string m_outName;

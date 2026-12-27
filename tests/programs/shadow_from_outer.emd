@@ -1,0 +1,6 @@
+# expect-exit: 6
+let x = 5;
+{
+    let x = x + 1;
+    return x;
+}

@@ -1,0 +1,2 @@
+# expect-error: Ln 2:8: Number 99999999999999999999 is too big.
+return 99999999999999999999;
