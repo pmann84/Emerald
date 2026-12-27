@@ -74,6 +74,9 @@ ctest --test-dir build --output-on-failure
 The [`tests` folder](tests/README.md) explains the different kinds of test and how to add one. They run on Linux and Windows 
 for every pull request.
 
+### Agent skills
+The repo includes [Matt Pocock's skills](.claude/skills/README.md) for working on Emerald with a coding agent such as Claude Code.
+
 ### Setup on Windows
 I use CLion with the MSVC or MinGW toolchain. Install
 - Visual Studio 2022 or its Build Tools, with the C++ tools and the Windows SDK. Emerald finds the newest version itself

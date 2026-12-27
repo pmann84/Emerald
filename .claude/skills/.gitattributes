@@ -1,0 +1,2 @@
+# Keep the shell script templates runnable from WSL and Git Bash on Windows checkouts.
+* text eol=lf
