@@ -1,0 +1,27 @@
+# expect-lines: 4 5 8 9 10 11 12 14 17 18 19 17 23 25
+
+# Two statements on one line, then one statement over several lines
+let a = 1; let b = 2;
+let c = a
+    + b;
+
+if (c == 1) {
+    a = 10;
+} else if (c == 2) {
+    a = 20;
+    b = 20;
+} else {
+    a = 30;
+}
+
+while (b < 5) {
+    b = b + 1;
+    a = a + 1;
+}
+
+{
+    let inner = a;
+}
+return a + b;
+
+let never = 1;

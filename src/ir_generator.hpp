@@ -32,7 +32,7 @@ private:
     void generate_while(const Node::Statement::While& statement);
     // Runs one of two paths, and carries on in the done block after either of them
     void generate_choice(const Node::Expr& condition, const Node::Scope& scope,
-                         const std::optional<Node::IfPredicate*>& otherwise, ir::block_id done);
+                         const std::optional<Node::IfPredicate*>& otherwise, ir::block_id done, size_t line);
     void generate_scope(const Node::Scope& scope);
 
     ir::operand generate_expr(const Node::Expr& expr);
@@ -55,6 +55,7 @@ private:
     ErrorHandler& m_error_handler;
     ir::function m_function;
     ir::block_id m_block{0};
+    size_t m_line = 0; // the line of the source that new steps come from
     std::vector<ir::block_id> m_block_order; // the order that blocks were continued in
     std::vector<variable> m_variables;
     size_t m_scope_start = 0; // the first variable in the innermost scope

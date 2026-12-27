@@ -145,6 +145,8 @@ bool windows_linker::link()
     return runProcess({
         link_exe->string(),
         "/NOLOGO",
+        "/DEBUG", // writes a .pdb file, which is where debuggers look
+        "/INCREMENTAL:NO", // or /DEBUG also writes a file for faster linking next time
         m_out_name + ".obj",
         kernel32->string(),
         "/OUT:" + m_out_name + ".exe",

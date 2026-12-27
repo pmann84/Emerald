@@ -24,9 +24,9 @@ namespace {
             for (m_block = 0; m_block < m_function.blocks.size(); ++m_block)
             {
                 const auto& block = m_function.blocks[m_block];
-                for (const auto& step : block.instructions)
+                for (const auto& step : block.steps)
                 {
-                    std::visit(*this, step);
+                    std::visit(*this, step.what);
                 }
                 if (block.end.has_value())
                 {

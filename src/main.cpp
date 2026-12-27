@@ -13,6 +13,7 @@
 #include <sage/argparse/argparse.hpp>
 
 #include <exception>
+#include <filesystem>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -125,7 +126,7 @@ int main(int argc, char** argv)
     argParser.try_get<std::string>("out", outName);
 
     // Generate assembly
-    const auto generatedAsm = generate_nasm(program, host_target);
+    const auto generatedAsm = generate_nasm(program, host_target, std::filesystem::absolute(srcFilePath).string());
     Assembler assembler(outName, host_target);
     if (!assembler.generate(generatedAsm))
     {

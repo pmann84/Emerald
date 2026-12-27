@@ -185,11 +185,12 @@ Node::Expr* Parser::make_operation(const Token& op, Node::Expr* lhs, Node::Expr*
 
 Node::Stmt* Parser::parse_statement()
 {
+    const auto line = m_tokens.at(m_token_pos).info()->Line;
     if (try_consume(Token::Kind::Return))
     {
         auto* expr = parse_expr("Invalid expression after return.");
         expect(Token::Kind::SemiColon, "Expected ; after expression.");
-        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Return>(expr));
+        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Return>(expr), line);
     }
 
     if (try_consume(Token::Kind::Let))
@@ -202,7 +203,7 @@ Node::Stmt* Parser::parse_statement()
         expect(Token::Kind::Equals, "Expected = after variable name.");
         auto* expr = parse_expr("Invalid expression in variable definition.");
         expect(Token::Kind::SemiColon, "Expected ; after expression.");
-        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Let>(identifier.value(), expr));
+        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Let>(identifier.value(), expr), line);
     }
 
     if (next_is(Token::Kind::Identifier) && next_is(Token::Kind::Equals, 1))
@@ -211,12 +212,12 @@ Node::Stmt* Parser::parse_statement()
         consume(); // consume equals
         auto* expr = parse_expr("Invalid expression in variable assignment.");
         expect(Token::Kind::SemiColon, "Expected ; after expression.");
-        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Assign>(identifier, expr));
+        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Assign>(identifier, expr), line);
     }
 
     if (next_is(Token::Kind::OpenCurly))
     {
-        return m_allocator.alloc<Node::Stmt>(parse_scope());
+        return m_allocator.alloc<Node::Stmt>(parse_scope(), line);
     }
 
     if (try_consume(Token::Kind::If))
@@ -224,14 +225,14 @@ Node::Stmt* Parser::parse_statement()
         auto* condition = parse_condition("if");
         auto* scope = parse_scope();
         const auto predicate = parse_if_predicate();
-        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::If>(condition, scope, predicate));
+        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::If>(condition, scope, predicate), line);
     }
 
     if (try_consume(Token::Kind::While))
     {
         auto* condition = parse_condition("while");
         auto* scope = parse_scope();
-        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::While>(condition, scope));
+        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::While>(condition, scope), line);
     }
 
     fail("Invalid statement.");
@@ -294,13 +295,13 @@ std::optional<Node::IfPredicate*> Parser::parse_if_predicate()
         return {};
     }
 
-    if (try_consume(Token::Kind::If))
+    if (const auto keyword = try_consume(Token::Kind::If))
     {
         auto* condition = parse_condition("if");
         auto* scope = parse_scope();
         const auto predicate = parse_if_predicate();
         return m_allocator.alloc<Node::IfPredicate>(
-            m_allocator.alloc<Node::Statement::ElseIf>(condition, scope, predicate));
+            m_allocator.alloc<Node::Statement::ElseIf>(condition, scope, predicate, keyword->info()->Line));
     }
     return m_allocator.alloc<Node::IfPredicate>(m_allocator.alloc<Node::Statement::Else>(parse_scope()));
 }

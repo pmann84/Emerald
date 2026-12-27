@@ -73,10 +73,10 @@ namespace {
                     m_os << "\n";
                 }
                 m_os << m_labels[i] << ":\n";
-                for (const auto& step : m_function.blocks[i].instructions)
+                for (const auto& step : m_function.blocks[i].steps)
                 {
                     m_os << "    ";
-                    std::visit(*this, step);
+                    std::visit(*this, step.what);
                     m_os << "\n";
                 }
                 if (m_function.blocks[i].end.has_value())

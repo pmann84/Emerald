@@ -1,0 +1,6 @@
+# expect-lines: 4 5 4
+
+# Leaving a program without a return goes back to its last statement
+while (0) {
+    let a = 1;
+}

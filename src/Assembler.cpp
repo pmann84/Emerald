@@ -24,9 +24,10 @@ bool Assembler::generate(const std::string& asmStr)
         }
     }
 
+    // The -g and -F options add debug information, in the format that debuggers on each system read
     if (m_target == target::windows_x64)
     {
-        return runProcess({ "nasm", "-fwin64", asmFilename, "-o", m_outName + ".obj" });
+        return runProcess({ "nasm", "-fwin64", "-g", "-Fcv8", asmFilename, "-o", m_outName + ".obj" });
     }
-    return runProcess({ "nasm", "-felf64", asmFilename, "-o", m_outName + ".o" });
+    return runProcess({ "nasm", "-felf64", "-g", "-Fdwarf", asmFilename, "-o", m_outName + ".o" });
 }

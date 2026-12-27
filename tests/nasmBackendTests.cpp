@@ -23,9 +23,9 @@ namespace
             .values = { ir::type::integer, ir::type::integer },
             .blocks = {
                 { "start", {
-                    ir::store{ x, int64_t{ 7 } },
-                    ir::load{ v1, x },
-                    ir::binary{ v2, ir::operation::add, v1, int64_t{ 1 } }
+                    { ir::store{ x, int64_t{ 7 } } },
+                    { ir::load{ v1, x } },
+                    { ir::binary{ v2, ir::operation::add, v1, int64_t{ 1 } } }
                 }, end },
                 { "done", {}, ir::leave{ int64_t{ 0 } } }
             }
@@ -49,7 +49,7 @@ TEST(NasmBackendTests, TestValueReturnedAfterAnotherUseIsKept)
     const auto program = program_using_v1_twice(ir::leave{ v1 });
     ASSERT_THAT(ir::check(program), IsEmpty());
 
-    const auto assembly = generate_nasm(program, target::linux_x64);
+    const auto assembly = generate_nasm(program, target::linux_x64, "test.emd");
     EXPECT_THAT(assembly, HasSubstr("mov qword [rbp - 24], rax\n\tmov rax, qword [rbp - 16]\n\tmov rdi, rax"));
 }
 
@@ -58,12 +58,12 @@ TEST(NasmBackendTests, TestValueBranchedOnAfterAnotherUseIsKept)
     const auto program = program_using_v1_twice(ir::branch{ v1, { 1 }, { 1 } });
     ASSERT_THAT(ir::check(program), IsEmpty());
 
-    const auto assembly = generate_nasm(program, target::linux_x64);
+    const auto assembly = generate_nasm(program, target::linux_x64, "test.emd");
     EXPECT_THAT(assembly, HasSubstr("mov qword [rbp - 24], rax\n\tmov rax, qword [rbp - 16]\n\tcmp rax, 0"));
 }
 
 TEST(NasmBackendTests, TestWindowsStackIsTouchedToItsEnd)
 {
-    const auto assembly = generate_nasm(program_with_slots(1024), target::windows_x64);
+    const auto assembly = generate_nasm(program_with_slots(1024), target::windows_x64, "test.emd");
     EXPECT_THAT(assembly, HasSubstr("mov qword [rbp - 4096], 0\n\tmov qword [rbp - 8192], 0\n\tsub rsp, 8192"));
 }

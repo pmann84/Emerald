@@ -5,11 +5,20 @@
 #include <cstddef>
 #include <sstream>
 #include <string>
+#include <utility>
 
 class assembly_builder
 {
 public:
-    explicit assembly_builder(target target) : m_target(target) {}
+    assembly_builder(target target, std::string source_path)
+        : m_target(target), m_source_path(std::move(source_path)) {}
+
+    // Says which line of the source the assembly after this comes from, for debuggers
+    void set_source_line(size_t line) {
+        if (line != 0 && line != m_source_line) {
+            write_source_line(line);
+        }
+    }
 
     void move(const std::string& dest, const std::string& src, const std::string& comment = "") {
         m_os << "\tmov " << dest << ", " << src;
@@ -66,6 +75,10 @@ public:
         switch (m_target) {
             case target::linux_x64:
                 m_os << "global _start\n\n";
+                // NASM leaves line 1 out of the debug information if it comes first, so something
+                // else has to. This is never run, and line 0 means that it isn't from the source
+                write_source_line(0);
+                m_os << "\tint3\n";
                 m_os << "_start:\n";
                 break;
             case target::windows_x64:
@@ -112,11 +125,19 @@ public:
     }
 
 private:
+    void write_source_line(size_t line) {
+        m_source_line = line;
+        // Quotes let a path have an apostrophe in it, but there is no way to write one with quotes in it
+        const std::string quote = m_source_path.find('"') == std::string::npos ? "\"" : "";
+        m_os << "%line " << line << "+0 " << quote << m_source_path << quote << "\n";
+    }
     void end_line() {
         m_os << "\n";
     }
 
 private:
     target m_target;
+    std::string m_source_path;
+    size_t m_source_line = 0;
     std::stringstream m_os;
 };

@@ -30,8 +30,8 @@ namespace
 TEST(IrCheckerTests, TestCorrectProgramHasNoProblems)
 {
     const auto program = program_with({
-        { "start", { ir::store{ x, int64_t{ 1 } }, ir::load{ v1, x } }, ir::branch{ v1, { 1 }, { 1 } } },
-        { "done", { ir::load{ v2, x } }, ir::leave{ v2 } }
+        { "start", { { ir::store{ x, int64_t{ 1 } } }, { ir::load{ v1, x } } }, ir::branch{ v1, { 1 }, { 1 } } },
+        { "done", { { ir::load{ v2, x } } }, ir::leave{ v2 } }
     });
     EXPECT_THAT(ir::check(program), IsEmpty());
 }
@@ -49,7 +49,7 @@ TEST(IrCheckerTests, TestBlockNeedsAnEnd)
 TEST(IrCheckerTests, TestValueMustBeSetBeforeItIsUsed)
 {
     const auto program = program_with({
-        { "start", { ir::binary{ v2, ir::operation::add, v1, int64_t{ 1 } }, ir::load{ v1, x } }, leave_with_zero }
+        { "start", { { ir::binary{ v2, ir::operation::add, v1, int64_t{ 1 } } }, { ir::load{ v1, x } } }, leave_with_zero }
     });
     EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("uses %1 before it is set")));
 }
@@ -57,7 +57,7 @@ TEST(IrCheckerTests, TestValueMustBeSetBeforeItIsUsed)
 TEST(IrCheckerTests, TestValueCannotUseItself)
 {
     const auto program = program_with({
-        { "start", { ir::binary{ v1, ir::operation::add, v1, int64_t{ 1 } } }, leave_with_zero }
+        { "start", { { ir::binary{ v1, ir::operation::add, v1, int64_t{ 1 } } } }, leave_with_zero }
     });
     EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("uses %1 before it is set")));
 }
@@ -65,7 +65,7 @@ TEST(IrCheckerTests, TestValueCannotUseItself)
 TEST(IrCheckerTests, TestValueCannotBeSetTwice)
 {
     const auto program = program_with({
-        { "start", { ir::load{ v1, x }, ir::load{ v1, x } }, leave_with_zero }
+        { "start", { { ir::load{ v1, x } }, { ir::load{ v1, x } } }, leave_with_zero }
     });
     EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("sets %1 twice")));
 }
@@ -73,7 +73,7 @@ TEST(IrCheckerTests, TestValueCannotBeSetTwice)
 TEST(IrCheckerTests, TestValueStaysInItsBlock)
 {
     const auto program = program_with({
-        { "start", { ir::load{ v1, x } }, ir::jump{ { 1 } } },
+        { "start", { { ir::load{ v1, x } } }, ir::jump{ { 1 } } },
         { "done", {}, ir::leave{ v1 } }
     });
     EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("in block done uses %1, which was set in another block")));
@@ -91,7 +91,7 @@ TEST(IrCheckerTests, TestBlocksAreNamedAsTheyArePrinted)
 TEST(IrCheckerTests, TestEverythingMentionedMustExist)
 {
     const auto program = program_with({
-        { "start", { ir::store{ { 5 }, int64_t{ 1 } }, ir::load{ { 6 }, x } }, ir::branch{ ir::value_id{ 7 }, { 8 }, { 0 } } }
+        { "start", { { ir::store{ { 5 }, int64_t{ 1 } } }, { ir::load{ { 6 }, x } } }, ir::branch{ ir::value_id{ 7 }, { 8 }, { 0 } } }
     });
     EXPECT_THAT(ir::check(program), ElementsAre(
         HasSubstr("uses a slot that doesn't exist"),
