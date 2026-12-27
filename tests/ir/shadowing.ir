@@ -1,0 +1,15 @@
+fn main() -> int {
+    slot x: int
+    slot x.2: int
+
+start:
+    store x, 1
+    %1: int = load x
+    %2: int = add %1, 1
+    store x.2, %2
+    %3: int = load x.2
+    %4: int = multiply %3, 2
+    store x.2, %4
+    %5: int = load x
+    return %5
+}

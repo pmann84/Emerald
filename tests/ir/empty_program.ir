@@ -1,0 +1,4 @@
+fn main() -> int {
+start:
+    return 0
+}

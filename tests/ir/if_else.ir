@@ -1,0 +1,32 @@
+fn main() -> int {
+    slot a: int
+    slot result: int
+
+start:
+    store a, 5
+    store result, 0
+    %1: int = load a
+    %2: int = equal %1, 1
+    branch %2, then, else
+
+then:
+    store result, 10
+    jump done
+
+else:
+    %3: int = load a
+    %4: int = greater %3, 4
+    branch %4, then.2, else.2
+
+then.2:
+    store result, 20
+    jump done
+
+else.2:
+    store result, 30
+    jump done
+
+done:
+    %5: int = load result
+    return %5
+}
