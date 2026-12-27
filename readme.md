@@ -6,6 +6,7 @@ of Go or Python. This repository holds the compiler, and will hold the standard 
 
 It is at an early stage. These documents describe where it is going:
 - [Requirements](docs/requirements/README.md): what Emerald should be, and the order it will be built in
+- [The middle layer](docs/middle-layer/README.md): how the compiler works between reading a program and writing assembly
 - [Decision records](docs/adr): why the larger choices were made
 - [Audit](docs/audit/README.md): the state of the compiler in December 2026, before this work began
 
@@ -48,6 +49,11 @@ here the argument passed to `-out` will be the name of the executable. You can t
 ./test; echo $?
 ```
 which will also print out the error code. On Windows the program is `test.exe`. The compiler itself exits with 1 if anything goes wrong.
+
+To see how the compiler understands your program, print its [middle layer](docs/middle-layer/README.md) with
+```bash
+Emerald <path/to/emd file> --emit ir
+```
 
 ## Compiler Development
 ### Checkout

@@ -4,6 +4,7 @@ add_executable(${PROJECT_NAME})
 
 target_sources(${PROJECT_NAME} PRIVATE
         tokeniserTests.cpp
+        irCheckerTests.cpp
 )
 
 get_target_property(EmeraldLib_INCLUDES EmeraldLib INCLUDE_DIRECTORIES)
@@ -37,3 +38,16 @@ endfunction()
 add_program_tests(errors ${CMAKE_CURRENT_SOURCE_DIR}/errors)
 add_program_tests(examples ${PROJECT_SOURCE_DIR}/examples)
 add_program_tests(programs ${CMAKE_CURRENT_SOURCE_DIR}/programs)
+
+# Every .emd file in the ir folder is compared with its .ir file by checkIr.cmake
+file(GLOB IR_PROGRAMS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ir/*.emd")
+foreach (PROGRAM ${IR_PROGRAMS})
+    get_filename_component(NAME "${PROGRAM}" NAME_WE)
+    add_test(
+            NAME "ir/${NAME}"
+            COMMAND ${CMAKE_COMMAND}
+                -DEMERALD=$<TARGET_FILE:Emerald>
+                -DSOURCE=${PROGRAM}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/checkIr.cmake
+    )
+endforeach ()

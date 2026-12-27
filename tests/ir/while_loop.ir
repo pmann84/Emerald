@@ -1,0 +1,28 @@
+fn main() -> int {
+    slot number: int
+    slot total: int
+
+start:
+    store number, 1
+    store total, 0
+    jump loop
+
+loop:
+    v1: int = load number
+    v2: int = less_equal v1, 3
+    branch v2, body, done
+
+body:
+    v3: int = load total
+    v4: int = load number
+    v5: int = add v3, v4
+    store total, v5
+    v6: int = load number
+    v7: int = add v6, 1
+    store number, v7
+    jump loop
+
+done:
+    v8: int = load total
+    return v8
+}
