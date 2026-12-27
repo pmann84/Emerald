@@ -17,4 +17,5 @@ cmake -S . -B "$build" -DPROJECTEMERALD_ENABLE_TESTS=ON -DCMAKE_EXPORT_COMPILE_C
 
 # A checkout made on Windows can have Windows line endings, which are not changes
 git diff -U0 --no-color --no-ext-diff --ignore-cr-at-eol --src-prefix=a/ --dst-prefix=b/ "$base" -- '*.cpp' '*.hpp' |
+    sed -E 's/^(@@ [^@]* @@).*/\1/' | # drops the code git quotes there, which can confuse clang-tidy-diff
     PYTHONWARNINGS=ignore clang-tidy-diff-19.py -clang-tidy-binary clang-tidy-19 -p1 -path "$build" -j "$(nproc)" -quiet

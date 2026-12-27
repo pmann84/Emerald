@@ -19,8 +19,8 @@ You don't need to read them from start to finish. Look up the rule when a check 
 - **No `const` or reference members in a class that can be copied or moved** 
   ([C.12](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-constref)). Keep a pointer instead.
 - **Every header includes what it needs**, so that it compiles on its own 
-  ([SF.11](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rs-contained)). The check compiles changed headers 
-  by themselves, and fails on one that doesn't.
+  ([SF.11](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rs-contained)). The check compiles a header by 
+  itself when lines are added to it, and fails if it can't.
 - **No casts that hide a problem** ([ES.48](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#res-casts)).
 
 ## Where we differ
