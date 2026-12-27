@@ -36,8 +36,7 @@ thing here is that we most of the compiler sections will be written from scratch
 frameworks. 
 
 The compiler builds on Linux and Windows with CMake 3.22 or later and a C++23 compiler. Compiled programs run on the 
-system they were compiled on, and need `nasm` plus a linker: `ld` on Linux, or `link.exe` from Visual Studio on Windows. 
-LLVM will replace that step.
+system they were compiled on, and need `nasm` plus a linker: `ld` on Linux, or `link.exe` from Visual Studio on Windows.
 
 ## Compiling a file
 To compile a simple Emerald file, run
