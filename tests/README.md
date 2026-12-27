@@ -5,6 +5,7 @@
 | `tokeniserTests.cpp` | How source text is split into tokens |
 | `irCheckerTests.cpp` | The checker finds mistakes in the middle layer |
 | `nasmBackendTests.cpp` | The backend handles cases that no program produces yet |
+| `checkEmitRejected.cmake` | Bad uses of `--emit` give an error and make nothing |
 | [`ir`](ir) | Programs turn into the middle layer we expect |
 | [`errors`](errors) | Broken programs give one clear error in the right place |
 | [`programs`](programs) | Programs that once went wrong still give the right answer |

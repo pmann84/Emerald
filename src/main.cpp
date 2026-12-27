@@ -12,6 +12,7 @@
 
 #include <sage/argparse/argparse.hpp>
 
+#include <exception>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -33,7 +34,15 @@ int main(int argc, char** argv)
     argParser.add_argument("src").help("Source file to compile.");
     argParser.add_argument({"-o", "-out"}).help("Optional output name.");
     argParser.add_argument("--emit").help("Set to ir to print the middle layer instead of making a program.");
-    argParser.parse_args(argc, argv);
+    try
+    {
+        argParser.parse_args(argc, argv);
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
 
     std::string emit;
     const bool print_ir = argParser.try_get<std::string>("emit", emit);

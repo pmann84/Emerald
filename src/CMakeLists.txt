@@ -5,6 +5,7 @@ add_executable(${PROJECT_NAME})
 target_sources(${PROJECT_NAME} PRIVATE
     main.cpp
     target.hpp
+    overloaded.hpp
     ArenaAllocator.hpp
     Nodes.hpp
     Parser.hpp Parser.cpp

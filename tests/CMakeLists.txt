@@ -54,11 +54,11 @@ foreach (PROGRAM ${IR_PROGRAMS})
     )
 endforeach ()
 
-# Anything but "ir" is turned down, even nothing at all, instead of making a program
-foreach (KIND asm "")
-    add_test(
-            NAME "emit/rejects_${KIND}"
-            COMMAND Emerald ${PROJECT_SOURCE_DIR}/examples/variables.emd --emit "${KIND}"
-    )
-    set_tests_properties("emit/rejects_${KIND}" PROPERTIES PASS_REGULAR_EXPRESSION "The only choice is ir")
-endforeach ()
+add_test(
+        NAME "emit/rejects_bad_choices"
+        COMMAND ${CMAKE_COMMAND}
+            -DEMERALD=$<TARGET_FILE:Emerald>
+            -DSOURCE=${PROJECT_SOURCE_DIR}/examples/variables.emd
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/emit
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/checkEmitRejected.cmake
+)

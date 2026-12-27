@@ -1,14 +1,10 @@
 #include "ir_generator.hpp"
 
+#include "overloaded.hpp"
+
 #include <algorithm>
 #include <charconv>
 #include <utility>
-
-namespace {
-    // Lets std::visit pick from a list of lambdas by type
-    template<typename... Ts>
-    struct overloaded : Ts... { using Ts::operator()...; };
-}
 
 ir_generator::ir_generator(ErrorHandler& error_handler) : m_error_handler(error_handler)
 {
