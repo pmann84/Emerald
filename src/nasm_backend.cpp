@@ -4,6 +4,8 @@
 #include "overloaded.hpp"
 
 #include <algorithm>
+#include <bit>
+#include <cstdint>
 #include <optional>
 #include <variant>
 #include <vector>
@@ -74,6 +76,10 @@ namespace {
                     use(binary.lhs);
                     use(binary.rhs);
                     values.set = binary.result;
+                },
+                [&](const ir::convert& convert) {
+                    use(convert.from);
+                    values.set = convert.result;
                 }
             }, step);
             return values;
@@ -177,19 +183,20 @@ namespace {
         {
             m_output.move("rax", text(step.lhs));
             m_output.move("rbx", text(step.rhs));
-            switch (step.op)
+            if (ir::type_of(m_function, step.lhs) == ir::type::floating)
             {
-                case ir::operation::add: m_output.add("rax", "rbx"); break;
-                case ir::operation::subtract: m_output.sub("rax", "rbx"); break;
-                case ir::operation::multiply: m_output.mul("rax", "rbx"); break;
-                case ir::operation::divide: m_output.div("rbx"); break;
-                case ir::operation::equal: m_output.compare_and_set("rax", "rbx", "e"); break;
-                case ir::operation::not_equal: m_output.compare_and_set("rax", "rbx", "ne"); break;
-                case ir::operation::less: m_output.compare_and_set("rax", "rbx", "l"); break;
-                case ir::operation::less_equal: m_output.compare_and_set("rax", "rbx", "le"); break;
-                case ir::operation::greater: m_output.compare_and_set("rax", "rbx", "g"); break;
-                case ir::operation::greater_equal: m_output.compare_and_set("rax", "rbx", "ge"); break;
+                float_operation(step.op);
             }
+            else
+            {
+                integer_operation(step.op);
+            }
+            m_output.move(m_layout.address(step.result), "rax");
+        }
+        void operator()(const ir::convert& step)
+        {
+            // Booleans are kept as 1 and 0, so there is nothing to work out
+            m_output.move("rax", text(step.from));
             m_output.move(m_layout.address(step.result), "rax");
         }
         void operator()(const ir::jump& end)
@@ -209,6 +216,41 @@ namespace {
         }
 
     private:
+        // These work on rax and rbx, and leave the result in rax
+        void integer_operation(ir::operation op)
+        {
+            switch (op)
+            {
+                case ir::operation::add: m_output.add("rax", "rbx"); break;
+                case ir::operation::subtract: m_output.sub("rax", "rbx"); break;
+                case ir::operation::multiply: m_output.mul("rax", "rbx"); break;
+                case ir::operation::divide: m_output.div("rbx"); break;
+                case ir::operation::equal: m_output.compare_and_set("rax", "rbx", "e"); break;
+                case ir::operation::not_equal: m_output.compare_and_set("rax", "rbx", "ne"); break;
+                case ir::operation::less: m_output.compare_and_set("rax", "rbx", "l"); break;
+                case ir::operation::less_equal: m_output.compare_and_set("rax", "rbx", "le"); break;
+                case ir::operation::greater: m_output.compare_and_set("rax", "rbx", "g"); break;
+                case ir::operation::greater_equal: m_output.compare_and_set("rax", "rbx", "ge"); break;
+            }
+        }
+        void float_operation(ir::operation op)
+        {
+            switch (op)
+            {
+                case ir::operation::add: m_output.float_arithmetic("add"); break;
+                case ir::operation::subtract: m_output.float_arithmetic("sub"); break;
+                case ir::operation::multiply: m_output.float_arithmetic("mul"); break;
+                case ir::operation::divide: m_output.float_arithmetic("div"); break;
+                case ir::operation::equal: m_output.float_equal(); break;
+                case ir::operation::not_equal: m_output.float_not_equal(); break;
+                // Swapping the sides gives the right answer for "not a number", which is never less or greater
+                case ir::operation::less: m_output.float_compare("rbx", "rax", "a"); break;
+                case ir::operation::less_equal: m_output.float_compare("rbx", "rax", "ae"); break;
+                case ir::operation::greater: m_output.float_compare("rax", "rbx", "a"); break;
+                case ir::operation::greater_equal: m_output.float_compare("rax", "rbx", "ae"); break;
+            }
+        }
+
         static std::string label(ir::block_id block)
         {
             return "L" + std::to_string(block.index);
@@ -218,6 +260,14 @@ namespace {
             if (const auto* number = std::get_if<int64_t>(&operand))
             {
                 return std::to_string(*number);
+            }
+            if (const auto* number = std::get_if<double>(&operand))
+            {
+                return std::to_string(std::bit_cast<uint64_t>(*number));
+            }
+            if (const auto* truth = std::get_if<bool>(&operand))
+            {
+                return *truth ? "1" : "0";
             }
             return m_layout.address(std::get<ir::value_id>(operand));
         }

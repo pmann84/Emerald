@@ -1,0 +1,4 @@
+# expect-error: Ln 4:10: Can't use + with an int and a float.
+def a = 1;
+def b = 1.5;
+return a + b < 4.0;

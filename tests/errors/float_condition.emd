@@ -1,0 +1,4 @@
+# expect-error: Ln 2:5: A condition can't be a float.
+if (1.5) {
+    return 1;
+}

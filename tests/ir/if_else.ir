@@ -6,7 +6,7 @@ start:
     store a, 5
     store result, 0
     %1: int = load a
-    %2: int = equal %1, 1
+    %2: bool = equal %1, 1
     branch %2, then, else
 
 then:
@@ -15,7 +15,7 @@ then:
 
 else:
     %3: int = load a
-    %4: int = greater %3, 4
+    %4: bool = greater %3, 4
     branch %4, then.2, else.2
 
 then.2:

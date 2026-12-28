@@ -28,6 +28,6 @@ get_target_property(EmeraldLib_INCLUDES EmeraldLib INCLUDE_DIRECTORIES)
 target_include_directories(${PROJECT_NAME}
         PRIVATE ${EmeraldLib_INCLUDES})
 
-# This has to handle every part of the middle layer, so a switch that misses a case is an error
-set_source_files_properties(nasm_backend.cpp PROPERTIES
+# These have to handle every part of the middle layer, so a switch that misses a case is an error
+set_source_files_properties(ir_generator.cpp nasm_backend.cpp PROPERTIES
         COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/we4062,-Werror=switch>")

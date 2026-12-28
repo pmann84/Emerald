@@ -1,0 +1,13 @@
+# expect-exit: 32
+
+# Dividing zero by zero gives "not a number", which isn't equal to, less than or greater than anything
+def zero = 0.0;
+def nan = zero / zero;
+mut score = 0;
+if (nan == nan) { score = score + 1; }
+if (nan < 1.0)  { score = score + 2; }
+if (nan <= 1.0) { score = score + 4; }
+if (nan > 1.0)  { score = score + 8; }
+if (nan >= 1.0) { score = score + 16; }
+if (nan != nan) { score = score + 32; }
+return score;

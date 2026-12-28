@@ -29,20 +29,31 @@ $$
 [\text{EqualityExpr}] &= [\text{Expr}],\space ==,\space [\text{Expr}]\\
 &| \space [\text{Expr}],\space !=,\space [\text{Expr}]\\
 \\
+[\text{IntegerLiteral}] &= \text{[Digit], \{[Digit]\};} \\
+[\text{FloatLiteral}] &= \text{[Digit], \{[Digit]\}, ``.'', [Digit], \{[Digit]\};} \\
+[\text{BoolLiteral}] &= \text{``true'' | ``false'';} \\
+\\
 [\text{Term}] &= [\text{IntegerLiteral}] \\
+&| \space [\text{FloatLiteral}] \\
+&| \space [\text{BoolLiteral}] \\
 &| \space [\text{Identifier}] \\
 &| \space \text{``(''}, \text{[Expr]}, \text{``)''};\\
 \\
 [\text{Scope}] &= \text{ ``\{'', \{[Stmt]\}, ``\}'';} \\
 \\
 [\text{Stmt}] &= \text{``return'', [Expr], [Terminator]} \\ 
-&| \space \text{``def'', [Identifier], ``='', [Expr], [Terminator]} \\
-&| \space \text{``mut'', [Identifier], ``='', [Expr], [Terminator]} \\
+&| \space \text{``def'', [Identifier], [OptionalType], ``='', [Expr], [Terminator]} \\
+&| \space \text{``mut'', [Identifier], [OptionalType], ``='', [Expr], [Terminator]} \\
 &| \space [\text{Identifier}], \text{``=''}, [\text{Expr}], [\text{Terminator}] \\
 &| \space [\text{Scope}] \\
 &| \space [\text{Comment}] \\
 &| \space \text{``if''}, \text{``(''}, \text{[Expr]}, \text{``)''}, [\text{Scope}], [\text{IfPredicate}] \\
 &| \space \text{``while''}, \text{``(''}, \text{[Expr]}, \text{``)''}, [\text{Scope}]; \\
+\\
+[\text{OptionalType}] &= \text{``:'', ``int''} \\
+&| \space \text{``:'', ``float''} \\
+&| \space \text{``:'', ``bool''} \\
+&| \space \epsilon; \\
 \\
 [\text{IfPredicate}] &= \text{``else''}, \text{``if''}, \text{``(''}, [\text{Expr}], \text{``)''}, [\text{Scope}], [\text{IfPredicate}] \\
 &| \space \text{else}, [\text{Scope}] \\

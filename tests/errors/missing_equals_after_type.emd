@@ -1,0 +1,3 @@
+# expect-error: Ln 2:8: Expected = after the type.
+def a: int 3;
+return a;

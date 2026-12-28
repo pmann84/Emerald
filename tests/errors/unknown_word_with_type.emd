@@ -1,0 +1,3 @@
+# expect-error: Expected def or mut before a new variable, not let.
+let a: int = 3;
+return a;

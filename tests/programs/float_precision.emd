@@ -1,0 +1,4 @@
+# expect-exit: 1
+
+# 0.1 + 0.2 is not exactly 0.3 in 64 bits, but it would be in 32
+return 0.1 + 0.2 != 0.3;

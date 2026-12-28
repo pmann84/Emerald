@@ -1,0 +1,4 @@
+# expect-error: Ln 3:9: Can't put a bool in count, which is an int.
+mut count = 1;
+count = true;
+return count;

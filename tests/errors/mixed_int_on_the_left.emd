@@ -1,0 +1,2 @@
+# expect-error: Ln 2:10: Can't use + with an int and a float. Write 1.0 to make it a float.
+return 1 + 2.0 < 4.0;

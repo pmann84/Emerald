@@ -1,0 +1,2 @@
+# expect-error: Ln 2:13: Can't use == with a bool and an int.
+return true == 1;

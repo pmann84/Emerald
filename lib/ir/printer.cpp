@@ -1,19 +1,12 @@
 #include "printer.hpp"
 
+#include <array>
+#include <charconv>
 #include <map>
 #include <sstream>
 
 namespace {
     using namespace ir;
-
-    std::string type_name(type kind)
-    {
-        switch (kind)
-        {
-            case type::integer: return "int";
-        }
-        return "unknown";
-    }
 
     std::string operation_name(operation op)
     {
@@ -46,6 +39,15 @@ namespace {
             names.push_back(count == 1 ? item.*name : item.*name + "." + std::to_string(count));
         }
         return names;
+    }
+
+    // The shortest text that reads back as the same number, with a dot or an exponent in it to tell it from an integer
+    std::string float_text(double number)
+    {
+        std::array<char, 32> buffer{};
+        const auto end = std::to_chars(buffer.data(), buffer.data() + buffer.size(), number).ptr;
+        const std::string text(buffer.data(), end);
+        return text.find_first_of(".e") == std::string::npos ? text + ".0" : text;
     }
 
     class function_printer
@@ -103,6 +105,11 @@ namespace {
             write_result(step.result);
             m_os << operation_name(step.op) << " " << text(step.lhs) << ", " << text(step.rhs);
         }
+        void operator()(const convert& step)
+        {
+            write_result(step.result);
+            m_os << "convert " << text(step.from);
+        }
         void operator()(const jump& end)
         {
             m_os << "jump " << m_labels.at(end.to.index);
@@ -122,6 +129,14 @@ namespace {
             if (const auto* number = std::get_if<int64_t>(&operand))
             {
                 return std::to_string(*number);
+            }
+            if (const auto* number = std::get_if<double>(&operand))
+            {
+                return float_text(*number);
+            }
+            if (const auto* truth = std::get_if<bool>(&operand))
+            {
+                return *truth ? "true" : "false";
             }
             return value_name(std::get<value_id>(operand));
         }
@@ -159,4 +174,15 @@ std::string ir::value_name(value_id value)
 std::vector<std::string> ir::block_names(const function& function)
 {
     return unique_names(function.blocks, &block::label);
+}
+
+std::string ir::type_name(type kind)
+{
+    switch (kind)
+    {
+        case type::integer: return "int";
+        case type::floating: return "float";
+        case type::boolean: return "bool";
+    }
+    return "unknown";
 }

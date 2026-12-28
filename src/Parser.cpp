@@ -2,6 +2,7 @@
 
 #include <charconv>
 #include <cstdint>
+#include <iterator>
 
 Parser::Parser(std::vector<Token> tokens, ErrorHandler& errorHandler) :
     m_tokens(std::move(tokens)),
@@ -131,13 +132,14 @@ std::optional<Node::Stmt*> Parser::parse_statement_or_skip()
 
 Node::Expr* Parser::parse_expr(const std::string& error, int min_precedence)
 {
+    const auto start = peek();
     const auto firstTerm = parse_term();
     if (!firstTerm.has_value())
     {
         fail(error);
     }
 
-    auto* lhs = m_allocator.alloc<Node::Expr>(firstTerm.value());
+    auto* lhs = m_allocator.alloc<Node::Expr>(firstTerm.value(), start->info().value());
     while (peek().has_value())
     {
         const auto precedence = peek()->binary_precedence();
@@ -156,28 +158,29 @@ Node::Expr* Parser::parse_expr(const std::string& error, int min_precedence)
 
 Node::Expr* Parser::make_operation(const Token& op, Node::Expr* lhs, Node::Expr* rhs)
 {
+    const auto position = op.info().value();
     switch (op.kind())
     {
         case Token::Kind::Plus:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Add>(lhs, rhs)));
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Add>(lhs, rhs)), position);
         case Token::Kind::Minus:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Minus>(lhs, rhs)));
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Minus>(lhs, rhs)), position);
         case Token::Kind::Asterisk:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Multiply>(lhs, rhs)));
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Multiply>(lhs, rhs)), position);
         case Token::Kind::ForwardSlash:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Divide>(lhs, rhs)));
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Divide>(lhs, rhs)), position);
         case Token::Kind::LessThan:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::LessThan>(lhs, rhs)));
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::LessThan>(lhs, rhs)), position);
         case Token::Kind::GreaterThan:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::GreaterThan>(lhs, rhs)));
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::GreaterThan>(lhs, rhs)), position);
         case Token::Kind::LessThanEquals:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::LessThanEqual>(lhs, rhs)));
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::LessThanEqual>(lhs, rhs)), position);
         case Token::Kind::GreaterThanEquals:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::GreaterThanEqual>(lhs, rhs)));
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::GreaterThanEqual>(lhs, rhs)), position);
         case Token::Kind::EqualsEquals:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::EqlExpr>(m_allocator.alloc<Node::EqualityExpr::Equal>(lhs, rhs)));
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::EqlExpr>(m_allocator.alloc<Node::EqualityExpr::Equal>(lhs, rhs)), position);
         case Token::Kind::NotEquals:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::EqlExpr>(m_allocator.alloc<Node::EqualityExpr::NotEqual>(lhs, rhs)));
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::EqlExpr>(m_allocator.alloc<Node::EqualityExpr::NotEqual>(lhs, rhs)), position);
         default:
             fail_at(op, "Unknown operator.");
     }
@@ -201,10 +204,19 @@ Node::Stmt* Parser::parse_statement()
         {
             fail(std::string("Expected a variable name after ") + (can_change ? "mut." : "def."));
         }
-        expect(Token::Kind::Equals, "Expected = after variable name.");
+        std::optional<Token> type;
+        if (try_consume(Token::Kind::Colon))
+        {
+            type = try_consume(Token::Kind::Identifier);
+            if (!type.has_value())
+            {
+                fail("Expected a type after :.");
+            }
+        }
+        expect(Token::Kind::Equals, type.has_value() ? "Expected = after the type." : "Expected = after variable name.");
         auto* expr = parse_expr("Invalid expression in variable definition.");
         expect(Token::Kind::SemiColon, "Expected ; after expression.");
-        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Variable>(identifier.value(), expr, can_change), line);
+        return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Variable>(identifier.value(), expr, can_change, type), line);
     }
 
     if (next_is(Token::Kind::Identifier) && next_is(Token::Kind::Equals, 1))
@@ -216,7 +228,8 @@ Node::Stmt* Parser::parse_statement()
         return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::Assign>(identifier, expr), line);
     }
 
-    const bool names_new_variable = next_is(Token::Kind::Identifier, 1) && next_is(Token::Kind::Equals, 2);
+    const bool names_new_variable = next_is(Token::Kind::Identifier, 1)
+        && (next_is(Token::Kind::Equals, 2) || next_is(Token::Kind::Colon, 2));
     if (next_is(Token::Kind::Identifier)
         && (names_new_variable || next_is(Token::Kind::Def, 1) || next_is(Token::Kind::Mut, 1)))
     {
@@ -258,7 +271,24 @@ std::optional<Node::Term*> Parser::parse_term()
         {
             fail_at(intLit.value(), "Number " + digits + " is too big.");
         }
-        return m_allocator.alloc<Node::Term>(m_allocator.alloc<Node::IntLiteral>(intLit.value()));
+        return m_allocator.alloc<Node::Term>(m_allocator.alloc<Node::IntLiteral>(value));
+    }
+
+    if (const auto floatLit = try_consume(Token::Kind::FloatLit))
+    {
+        const std::string digits = floatLit->value().value();
+        double value = 0;
+        if (std::from_chars(digits.data(), std::next(digits.data(), static_cast<std::ptrdiff_t>(digits.size())), value).ec != std::errc{})
+        {
+            fail_at(floatLit.value(), "Number " + digits + " is too big or too small.");
+        }
+        return m_allocator.alloc<Node::Term>(m_allocator.alloc<Node::FloatLiteral>(value));
+    }
+
+    if (next_is(Token::Kind::True) || next_is(Token::Kind::False))
+    {
+        const bool value = consume().kind() == Token::Kind::True;
+        return m_allocator.alloc<Node::Term>(m_allocator.alloc<Node::BoolLiteral>(value));
     }
 
     if (const auto identifier = try_consume(Token::Kind::Identifier))

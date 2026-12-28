@@ -67,6 +67,30 @@ public:
         m_os << "\tidiv " << reg;
         write_comment_and_end_line(comment);
     }
+    // Floats are kept in ordinary registers between steps. These work on the floats in rax and rbx, and leave
+    // the result in rax. The operation is the start of its instruction, such as "add"
+    void float_arithmetic(const std::string& operation) {
+        move_to_float_registers("rax", "rbx");
+        m_os << "\t" << operation << "sd xmm0, xmm1\n";
+        m_os << "\tmovq rax, xmm0\n";
+    }
+    // Sets rax to 1 if the comparison is true, or 0 if not. The condition is "a" for greater than, or "ae" for
+    // greater than or equal
+    void float_compare(const std::string& lhs, const std::string& rhs, const std::string& condition) {
+        move_to_float_registers(lhs, rhs);
+        m_os << "\tucomisd xmm0, xmm1\n";
+        m_os << "\tset" << condition << " al\n";
+        m_os << "\tmovzx rax, al\n";
+    }
+    // The parity flag is set if either side is "not a number", which isn't equal to anything
+    void float_equal() {
+        move_to_float_registers("rax", "rbx");
+        m_os << "\tucomisd xmm0, xmm1\n\tsete al\n\tsetnp bl\n\tand al, bl\n\tmovzx rax, al\n";
+    }
+    void float_not_equal() {
+        move_to_float_registers("rax", "rbx");
+        m_os << "\tucomisd xmm0, xmm1\n\tsetne al\n\tsetp bl\n\tor al, bl\n\tmovzx rax, al\n";
+    }
     void write_comment_and_end_line(const std::string& comment = "") {
         if (!comment.empty()) {
             m_os << " ; " << comment;
@@ -127,6 +151,10 @@ public:
     }
 
 private:
+    void move_to_float_registers(const std::string& lhs, const std::string& rhs) {
+        m_os << "\tmovq xmm0, " << lhs << "\n";
+        m_os << "\tmovq xmm1, " << rhs << "\n";
+    }
     void write_source_line(size_t line) {
         m_source_line = line;
         if (m_source_path.find_first_of("\r\n") != std::string::npos) {

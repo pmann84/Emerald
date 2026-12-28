@@ -14,7 +14,7 @@ It is at an early stage. These documents describe where it is going:
 ## Language Overview
 You can see the language grammar in the [`docs` folder of this repo](docs/Grammar.md). Currently, Emerald supports the following programming constructs:
 - Single and Multiline comments (using `#` and `#*...*#` respectively)
-- Integer data types ONLY
+- Whole numbers (`int`), decimals (`float`) and `true` or `false` (`bool`)
 - Variables, using `def` for ones that never change and `mut` for ones that can
 - Basic mathematical expressions using `+`, `-`, `*`, `/`
 - If/else-if/else statements (`if (...) {} else if (...) {} else {}`)

@@ -1,0 +1,5 @@
+def half: float = 0.5;
+def whole = 2.0;
+mut same = half * 4.0 == whole;
+same = false;
+return same;

@@ -1,0 +1,25 @@
+# expect-exit: 47
+
+# Every value has a type. Emerald works it out, so you can leave it out.
+def apples = 3;
+def price = 1.5;
+def in_stock = true;
+
+# You can also write it after the name.
+def boxes: int = 4;
+mut total: float = 0.0;
+def open: bool = false;
+
+# An int is a whole number, and a float has a decimal point. They can't be mixed.
+total = price * 3.0 + 0.25;
+
+# A bool is true or false. Comparisons give one too.
+def affordable = total < 5.0;
+
+mut answer = apples * boxes;
+if (in_stock)           { answer = answer + 5; }
+if (affordable)         { answer = answer + 10; }
+if (affordable != open) { answer = answer + 20; }
+if (open)               { answer = answer + 100; }
+
+return answer;
