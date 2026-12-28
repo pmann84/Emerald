@@ -172,17 +172,17 @@ namespace {
 
         void generate()
         {
-            // Making room on the stack counts as part of the first statement
-            const auto& first = m_function.blocks.front();
-            const auto line = first.steps.empty() ? first.end_line : first.steps.front().line;
             if (m_is_main)
             {
+                // Making room on the stack counts as part of the first statement
+                const auto& first = m_function.blocks.front();
                 m_output.start_program();
-                m_output.set_source_line(line);
+                m_output.set_source_line(first.steps.empty() ? first.end_line : first.steps.front().line);
             }
             else
             {
-                m_output.set_source_line(line);
+                // Debuggers skip the line that a function starts with, so it can't be the first statement's
+                m_output.set_source_line(m_function.line);
                 m_output.start_function(label(m_function));
             }
             m_output.reserve_stack(m_layout.size_in_bytes());

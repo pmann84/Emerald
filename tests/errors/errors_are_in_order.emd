@@ -1,0 +1,6 @@
+# expect-error: Ln 4:12: Undeclared variable a.
+# expect-error: Ln 6:8: Undeclared variable b.
+fn two() -> int {
+    return a;
+}
+return b;

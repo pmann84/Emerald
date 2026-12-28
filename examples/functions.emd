@@ -25,7 +25,12 @@ fn size_of(number: float) -> float {
     return number;
 }
 
+# Leave out the -> part if there is nothing to give back.
+fn do_nothing() {
+}
+
 # The program itself is everything outside the functions.
+do_nothing();
 mut answer = area(4, 10) + factorial(4);
 if (is_close(0.1 + 0.2, 0.3)) {
     return answer;

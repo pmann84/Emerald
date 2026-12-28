@@ -1,0 +1,5 @@
+# expect-error: Ln 3:5: Expected -> or { after the inputs.
+fn two(a: int)
+    : int {
+    return a;
+}

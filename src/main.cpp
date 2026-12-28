@@ -24,7 +24,7 @@
 // Prints everything the error handler has collected, and returns true if any of it was an error
 static bool reportErrors(const ErrorHandler& errorHandler)
 {
-    // Functions are checked before the rest of the program, so put the errors back in the order of the source
+    // The statements outside functions are checked before the ones inside, so put the errors in the order of the source
     std::vector<Message> errors(errorHandler.begin(), errorHandler.end());
     std::stable_sort(errors.begin(), errors.end(), [](const Message& a, const Message& b) {
         return std::pair(a.Info.Line, a.Info.Pos) < std::pair(b.Info.Line, b.Info.Pos);

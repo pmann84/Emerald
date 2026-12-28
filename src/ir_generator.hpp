@@ -6,6 +6,7 @@
 #include <ir/ir.hpp>
 
 #include <cstddef>
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -50,6 +51,7 @@ private:
         std::string name;
         std::vector<input> inputs;
         std::optional<ir::type> result;
+        bool is_repeated = false; // true if another function has the same name
         bool result_is_mistake = false; // true if it should have a result, but not of a type that exists
     };
 
@@ -94,7 +96,8 @@ private:
 
     // Returns nullptr if there is no such variable
     [[nodiscard]] const variable* find_variable(const std::string& name) const;
-    void report_undeclared(const Token& name);
+    // The change is true for an assignment, and false for reading the variable
+    void report_undeclared(const Token& name, bool is_change);
     // Creates a slot that is needed until m_next_place goes back to what it was before
     ir::slot_id create_slot(const std::string& name, ir::type type);
 
@@ -114,6 +117,7 @@ private:
 
     ErrorHandler& m_error_handler;
     std::vector<signature> m_functions; // in the same order as in the program, so main is first
+    std::map<std::string, size_t> m_function_ids; // the position of each function by name, except for main
     std::set<std::string> m_main_variables; // the names that main has outside any scope
     size_t m_current = 0; // the position of the function being generated
     ir::function m_function;

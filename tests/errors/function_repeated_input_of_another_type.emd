@@ -1,0 +1,3 @@
+# expect-error: Ln 2:18: Identifier a already used.
+fn two(a: float, a: int) -> float { return a; }
+return 0;

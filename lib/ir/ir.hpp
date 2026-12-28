@@ -139,6 +139,7 @@ namespace ir
         std::vector<slot> slots;
         std::vector<type> values; // the type of each value
         std::vector<block> blocks; // starts at the first one
+        size_t line = 0; // the line of the source that it is declared on, or 0 for main
     };
 
     struct program

@@ -83,20 +83,19 @@ namespace {
         }
         void operator()(const call& step)
         {
-            const bool exists = step.to.index < m_program->functions.size();
-            if (!exists)
+            const auto* callee = step.to.index < m_program->functions.size() ? &m_program->functions[step.to.index] : nullptr;
+            if (callee == nullptr)
             {
                 report_in_block("calls a function that doesn't exist");
             }
-            const auto* callee = exists ? &m_program->functions[step.to.index] : nullptr;
-            if (exists && step.inputs.size() != callee->inputs)
+            else if (step.inputs.size() != callee->inputs)
             {
                 report_in_block("calls " + callee->name + " with the wrong number of inputs");
             }
             for (size_t i = 0; i < step.inputs.size(); ++i)
             {
                 const auto input = use(step.inputs[i]);
-                if (exists && i < callee->inputs && i < callee->slots.size() && input.has_value()
+                if (callee != nullptr && i < callee->inputs && i < callee->slots.size() && input.has_value()
                     && input != callee->slots[i].kind)
                 {
                     report_in_block("calls " + callee->name + " with the wrong type of input");
@@ -104,11 +103,11 @@ namespace {
             }
             if (step.result.has_value())
             {
-                if (exists && !callee->result.has_value())
+                if (callee != nullptr && !callee->result.has_value())
                 {
                     report_in_block("uses the result of " + callee->name + ", which doesn't give one");
                 }
-                set(step.result.value(), exists ? callee->result : std::nullopt);
+                set(step.result.value(), callee != nullptr ? callee->result : std::nullopt);
             }
         }
         void operator()(const jump& end)

@@ -1,0 +1,4 @@
+# expect-error: Ln 4:5: nothing doesn't give a result to use here.
+fn nothing() {}
+fn two(a: int) {}
+two(nothing());

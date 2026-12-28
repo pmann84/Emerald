@@ -1,0 +1,5 @@
+# expect-error: Ln 3:8: A function can't be inside another function or a block.
+if (true) {
+    fn inner() -> int { return 1; }
+    return inner();
+}
