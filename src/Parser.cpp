@@ -180,14 +180,15 @@ void Parser::skip_open_brackets(size_t start)
     {
         depth += change_in_depth(position);
     }
-    if (depth <= 0)
+    // A loop written like C++ has semicolons that don't end the statement, and it might not have brackets at all
+    const bool is_loop = m_tokens[start].kind() == Token::Kind::For;
+    const bool is_bare_loop = is_loop && start + 1 < m_tokens.size() && m_tokens[start + 1].kind() != Token::Kind::OpenParen;
+    if (depth <= 0 && !is_bare_loop)
     {
         return;
     }
 
-    // A loop written like C++ has semicolons that don't end the statement
-    const bool is_loop = m_tokens[start].kind() == Token::Kind::For;
-    for (size_t position = m_token_pos; position < m_tokens.size() && !starts_or_ends_scope(position); ++position)
+    for (size_t position = m_token_pos; depth > 0 && position < m_tokens.size() && !starts_or_ends_scope(position); ++position)
     {
         if (m_tokens[position].kind() == Token::Kind::SemiColon && !is_loop)
         {
@@ -201,7 +202,7 @@ void Parser::skip_open_brackets(size_t start)
         }
     }
 
-    // The statement never closes them, so all that is certain is that the rest of a loop's line belongs to it
+    // There is nothing to close them, so all that is certain is that the rest of a loop's line belongs to it
     if (is_loop)
     {
         const auto line = m_tokens[m_token_pos - 1].info()->Line;

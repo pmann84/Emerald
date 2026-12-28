@@ -1,0 +1,6 @@
+# expect-error: Ln 3:1: Expected ( after for.
+# expect-error: Ln 6:5: Expected a variable name after def.
+for mut i = 0; i < 10; i = i + 1 {
+    return i;
+}
+def = 5;
