@@ -1,0 +1,3 @@
+# expect-error: Expected a variable name after def.
+def true = 3;
+return 0;

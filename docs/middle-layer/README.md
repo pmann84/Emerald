@@ -93,7 +93,7 @@ Every slot and value has a type, and the checker makes sure that they fit togeth
 
 | File | Job |
 |---|---|
-| `lib/ir/ir.hpp` | The parts described above |
+| `lib/ir/ir.hpp`, `lib/ir/ir.cpp` | The parts described above |
 | `lib/ir/printer.cpp` | Prints them |
 | `lib/ir/checker.cpp` | Finds mistakes that the compiler made while building them. It runs on every program |
 | `src/ir_generator.cpp` | Turns the syntax tree into the middle layer, and reports undeclared variables, repeated variables, changes to a `def` and types that don't fit |
@@ -107,6 +107,6 @@ with hundreds of thousands of variables could run out of stack. Keeping values i
 
 1. Add it to `ir.hpp`.
 2. The printer, the checker and the backend each stop compiling until they handle it. The same goes for a new operation
-   in the printer and the backend.
+   in `ir.cpp`, the printer, `ir_generator.cpp` and the backend.
 3. Tell the backend's `stack_layout` which values it uses and sets. This won't compile either until you do.
 4. Produce it in `ir_generator.cpp`, and add a test to `tests/ir`.

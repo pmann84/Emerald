@@ -139,6 +139,16 @@ TEST(IrCheckerTests, TestSlotsOnlyHoldTheirType)
                 ElementsAre(HasSubstr("sets %3 to the wrong type")));
 }
 
+TEST(IrCheckerTests, TestOneMistakeIsReportedOnce)
+{
+    // The values are still set, even though what they are set from is missing
+    EXPECT_THAT(problems_with_types({ { ir::load{ int_value, { 5 } } } }, ir::leave{ int_value }),
+                ElementsAre(HasSubstr("uses a slot that doesn't exist")));
+    EXPECT_THAT(problems_with_types({ { ir::binary{ int_value, ir::operation::add, ir::value_id{ 9 }, int64_t{ 1 } } } },
+                                    ir::leave{ int_value }),
+                ElementsAre(HasSubstr("uses a value that doesn't exist")));
+}
+
 TEST(IrCheckerTests, TestOperationsNeedMatchingTypes)
 {
     EXPECT_THAT(problems_with_types({ { ir::binary{ float_value, ir::operation::add, 1.5, int64_t{ 1 } } } }),

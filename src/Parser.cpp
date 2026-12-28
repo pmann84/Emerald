@@ -158,28 +158,29 @@ Node::Expr* Parser::parse_expr(const std::string& error, int min_precedence)
 
 Node::Expr* Parser::make_operation(const Token& op, Node::Expr* lhs, Node::Expr* rhs)
 {
+    const auto position = op.info().value();
     switch (op.kind())
     {
         case Token::Kind::Plus:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Add>(lhs, rhs)), op.info().value());
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Add>(lhs, rhs)), position);
         case Token::Kind::Minus:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Minus>(lhs, rhs)), op.info().value());
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Minus>(lhs, rhs)), position);
         case Token::Kind::Asterisk:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Multiply>(lhs, rhs)), op.info().value());
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Multiply>(lhs, rhs)), position);
         case Token::Kind::ForwardSlash:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Divide>(lhs, rhs)), op.info().value());
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::BinExpr>(m_allocator.alloc<Node::BinaryExpr::Divide>(lhs, rhs)), position);
         case Token::Kind::LessThan:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::LessThan>(lhs, rhs)), op.info().value());
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::LessThan>(lhs, rhs)), position);
         case Token::Kind::GreaterThan:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::GreaterThan>(lhs, rhs)), op.info().value());
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::GreaterThan>(lhs, rhs)), position);
         case Token::Kind::LessThanEquals:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::LessThanEqual>(lhs, rhs)), op.info().value());
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::LessThanEqual>(lhs, rhs)), position);
         case Token::Kind::GreaterThanEquals:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::GreaterThanEqual>(lhs, rhs)), op.info().value());
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::RelExpr>(m_allocator.alloc<Node::RelationalExpr::GreaterThanEqual>(lhs, rhs)), position);
         case Token::Kind::EqualsEquals:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::EqlExpr>(m_allocator.alloc<Node::EqualityExpr::Equal>(lhs, rhs)), op.info().value());
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::EqlExpr>(m_allocator.alloc<Node::EqualityExpr::Equal>(lhs, rhs)), position);
         case Token::Kind::NotEquals:
-            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::EqlExpr>(m_allocator.alloc<Node::EqualityExpr::NotEqual>(lhs, rhs)), op.info().value());
+            return m_allocator.alloc<Node::Expr>(m_allocator.alloc<Node::EqlExpr>(m_allocator.alloc<Node::EqualityExpr::NotEqual>(lhs, rhs)), position);
         default:
             fail_at(op, "Unknown operator.");
     }
@@ -270,7 +271,7 @@ std::optional<Node::Term*> Parser::parse_term()
         {
             fail_at(intLit.value(), "Number " + digits + " is too big.");
         }
-        return m_allocator.alloc<Node::Term>(m_allocator.alloc<Node::IntLiteral>(intLit.value()));
+        return m_allocator.alloc<Node::Term>(m_allocator.alloc<Node::IntLiteral>(value));
     }
 
     if (const auto floatLit = try_consume(Token::Kind::FloatLit))

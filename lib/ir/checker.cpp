@@ -41,10 +41,8 @@ namespace {
 
         void operator()(const load& step)
         {
-            if (use(step.from))
-            {
-                set(step.result, m_function.slots[step.from.index].kind);
-            }
+            const bool exists = use(step.from);
+            set(step.result, exists ? std::optional(m_function.slots[step.from.index].kind) : std::nullopt);
         }
         void operator()(const store& step)
         {
@@ -66,8 +64,8 @@ namespace {
                 {
                     report_in_block("uses the wrong types together");
                 }
-                set(step.result, is_comparison(step.op) ? type::boolean : lhs.value());
             }
+            set(step.result, is_comparison(step.op) ? std::optional(type::boolean) : lhs);
         }
         void operator()(const convert& step)
         {
@@ -139,7 +137,8 @@ namespace {
             }
             return type_of(m_function, operand);
         }
-        void set(value_id value, type kind)
+        // The type is nothing if a mistake that has been reported means that we can't tell
+        void set(value_id value, std::optional<type> kind)
         {
             if (value.index >= m_set_in.size())
             {
@@ -150,7 +149,7 @@ namespace {
             {
                 report_in_block("sets " + value_name(value) + " twice");
             }
-            if (m_function.values[value.index] != kind)
+            if (kind.has_value() && m_function.values[value.index] != kind)
             {
                 report_in_block("sets " + value_name(value) + " to the wrong type");
             }

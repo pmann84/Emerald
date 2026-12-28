@@ -1,8 +1,12 @@
-# expect-exit: 7
+# expect-exit: 95
 
 def negative = 0.0 - 2.5;
 mut score = 0;
 if (negative < 0.0)            { score = score + 1; }
 if (negative * negative == 6.25) { score = score + 2; }
 if (negative / 2.0 >= 0.0 - 1.25) { score = score + 4; }
+if (1.5 > negative)  { score = score + 8; }
+if (negative <= 1.5) { score = score + 16; }
+if (negative > 1.5)  { score = score + 32; }
+if (1.5 <= 1.5)      { score = score + 64; }
 return score;

@@ -9,7 +9,7 @@
 | [`ir`](ir) | Programs turn into the middle layer we expect |
 | [`lines`](lines) | Debuggers are told the right line for each part of a program |
 | [`errors`](errors) | Broken programs give one clear error in the right place |
-| [`programs`](programs) | Programs that once went wrong still give the right answer |
+| [`programs`](programs) | Programs that are easy to get wrong still give the right answer |
 | [`../examples`](../examples) | Every example still works |
 
 They all run on both Linux and Windows.

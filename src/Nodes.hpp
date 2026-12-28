@@ -3,6 +3,7 @@
 #include <Token.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <variant>
 #include <vector>
@@ -10,7 +11,7 @@
 namespace Node {
     struct IntLiteral
     {
-        Token intLit;
+        int64_t value = 0;
     };
 
     struct FloatLiteral

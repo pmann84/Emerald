@@ -5,7 +5,6 @@
 #include <ir/printer.hpp>
 
 #include <algorithm>
-#include <charconv>
 #include <utility>
 
 namespace {
@@ -92,8 +91,9 @@ void ir_generator::generate_variable(const Node::Statement::Variable& statement)
     if (existing != m_variables.end())
     {
         m_error_handler << make_error(statement.identifier, "Identifier ", name, " already used.");
-        // Changing the variable later may be fine once this is fixed, so don't report that too
+        // Later uses of the variable may be fine once this is fixed, so don't report those too
         existing->can_change = existing->can_change || statement.can_change;
+        existing->type.reset();
         return;
     }
 
@@ -229,11 +229,7 @@ ir_generator::typed_operand ir_generator::generate_term(const Node::Term& term)
 {
     return std::visit(overloaded{
         [](const Node::IntLiteral* node) -> typed_operand {
-            // The parser has already checked that the number fits
-            const std::string digits = node->intLit.value().value();
-            int64_t number = 0;
-            std::from_chars(digits.data(), digits.data() + digits.size(), number);
-            return { .operand = number, .type = ir::type::integer };
+            return { .operand = node->value, .type = ir::type::integer };
         },
         [](const Node::FloatLiteral* node) -> typed_operand {
             return { .operand = node->value, .type = ir::type::floating };
@@ -247,7 +243,7 @@ ir_generator::typed_operand ir_generator::generate_term(const Node::Term& term)
             if (found == nullptr)
             {
                 m_error_handler << make_error(node->identifier, "Undeclared variable ", name, ".");
-                return { .operand = int64_t{0}, .type = {} };
+                return mistake;
             }
             const auto result = create_value(found->type.value_or(ir::type::integer));
             add(ir::load{ .result = result, .from = found->slot });
@@ -262,11 +258,23 @@ ir_generator::typed_operand ir_generator::generate_operation(ir::operation op, c
 {
     const auto left = generate_expr(lhs);
     const auto right = generate_expr(rhs);
+    const auto type = check_operation(op, expr, left, right);
+    if (!type.has_value())
+    {
+        return mistake;
+    }
+    const auto result = create_value(type.value());
+    add(ir::binary{ .result = result, .op = op, .lhs = left.operand, .rhs = right.operand });
+    return { .operand = result, .type = type };
+}
+
+std::optional<ir::type> ir_generator::check_operation(ir::operation op, const Node::Expr& expr,
+                                                      const typed_operand& left, const typed_operand& right)
+{
     if (!left.type.has_value() || !right.type.has_value())
     {
-        return { .operand = int64_t{0}, .type = {} };
+        return {};
     }
-
     if (left.type != right.type)
     {
         std::string hint;
@@ -276,19 +284,15 @@ ir_generator::typed_operand ir_generator::generate_operation(ir::operation op, c
         }
         m_error_handler << make_error(expr.position, "Can't use " + symbol(op) + " with " + a_type(left.type.value())
             + " and " + a_type(right.type.value()) + "." + hint);
-        return { .operand = int64_t{0}, .type = {} };
+        return {};
     }
     const bool works_on_bools = op == ir::operation::equal || op == ir::operation::not_equal;
     if (left.type == ir::type::boolean && !works_on_bools)
     {
         m_error_handler << make_error(expr.position, "Can't use " + symbol(op) + " with bools.");
-        return { .operand = int64_t{0}, .type = {} };
+        return {};
     }
-
-    const auto type = ir::is_comparison(op) ? ir::type::boolean : left.type.value();
-    const auto result = create_value(type);
-    add(ir::binary{ .result = result, .op = op, .lhs = left.operand, .rhs = right.operand });
-    return { .operand = result, .type = type };
+    return ir::is_comparison(op) ? ir::type::boolean : left.type;
 }
 
 ir::operand ir_generator::generate_condition(const Node::Expr& expr)

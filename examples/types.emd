@@ -1,6 +1,6 @@
 # expect-exit: 47
 
-# Every value has a type. Emerald works it out, so you can usually leave it out.
+# Every value has a type. Emerald works it out, so you can leave it out.
 def apples = 3;
 def price = 1.5;
 def in_stock = true;

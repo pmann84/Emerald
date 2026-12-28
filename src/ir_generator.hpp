@@ -33,6 +33,8 @@ private:
         ir::operand operand;
         std::optional<ir::type> type; // nothing if a mistake in it has been reported
     };
+    // What an expression with a reported mistake gives
+    static constexpr typed_operand mistake{ .operand = int64_t{0}, .type = {} };
 
     void generate_statement(const Node::Stmt& statement);
     void generate_variable(const Node::Statement::Variable& statement);
@@ -47,6 +49,9 @@ private:
     typed_operand generate_expr(const Node::Expr& expr);
     typed_operand generate_term(const Node::Term& term);
     typed_operand generate_operation(ir::operation op, const Node::Expr& expr, const Node::Expr& lhs, const Node::Expr& rhs);
+    // The type that an operation gives. Reports an error and returns nothing if it can't use these operands
+    std::optional<ir::type> check_operation(ir::operation op, const Node::Expr& expr,
+                                            const typed_operand& left, const typed_operand& right);
     ir::operand generate_condition(const Node::Expr& expr);
     // The exit code of the program
     ir::operand generate_result(const Node::Expr& expr);

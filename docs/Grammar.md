@@ -42,15 +42,15 @@ $$
 [\text{Scope}] &= \text{ ``\{'', \{[Stmt]\}, ``\}'';} \\
 \\
 [\text{Stmt}] &= \text{``return'', [Expr], [Terminator]} \\ 
-&| \space \text{``def'', [Identifier], [TypeName], ``='', [Expr], [Terminator]} \\
-&| \space \text{``mut'', [Identifier], [TypeName], ``='', [Expr], [Terminator]} \\
+&| \space \text{``def'', [Identifier], [OptionalType], ``='', [Expr], [Terminator]} \\
+&| \space \text{``mut'', [Identifier], [OptionalType], ``='', [Expr], [Terminator]} \\
 &| \space [\text{Identifier}], \text{``=''}, [\text{Expr}], [\text{Terminator}] \\
 &| \space [\text{Scope}] \\
 &| \space [\text{Comment}] \\
 &| \space \text{``if''}, \text{``(''}, \text{[Expr]}, \text{``)''}, [\text{Scope}], [\text{IfPredicate}] \\
 &| \space \text{``while''}, \text{``(''}, \text{[Expr]}, \text{``)''}, [\text{Scope}]; \\
 \\
-[\text{TypeName}] &= \text{``:'', ``int''} \\
+[\text{OptionalType}] &= \text{``:'', ``int''} \\
 &| \space \text{``:'', ``float''} \\
 &| \space \text{``:'', ``bool''} \\
 &| \space \epsilon; \\

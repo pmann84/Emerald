@@ -41,7 +41,7 @@ namespace {
         return names;
     }
 
-    // The shortest text that reads back as the same number, with a dot in it to tell it from an integer
+    // The shortest text that reads back as the same number, with a dot or an exponent in it to tell it from an integer
     std::string float_text(double number)
     {
         std::array<char, 32> buffer{};
