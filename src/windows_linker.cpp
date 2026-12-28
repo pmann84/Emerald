@@ -152,6 +152,7 @@ bool windows_linker::link()
         "/OUT:" + m_out_name + ".exe",
         "/SUBSYSTEM:CONSOLE",
         "/ENTRY:start",
+        "/STACK:8388608", // the 8 MB that programs get on Linux, because the usual 1 MB doesn't allow for much recursion
         "/NODEFAULTLIB"
     });
 }

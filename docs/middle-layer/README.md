@@ -119,8 +119,8 @@ Each call gets its own part of the stack, which goes away when the function retu
 | Below `rbp` | Slots, then values |
 
 The result comes back in `rax`, and floats are passed as their 64 bits like everything else. When a scope ends, its slots
-can give their places to later ones. Functions that call themselves too many times still run out of stack, which stops the
-program.
+can give their places to later ones. A program gets 8 MB of stack on Windows, and usually the same on Linux. Functions that
+call themselves too many times still run out of it, which stops the program.
 
 In the assembly, a function called `area` has the label `fn_area`, so that it can't clash with a register or an
 instruction.
