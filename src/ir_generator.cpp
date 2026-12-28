@@ -78,6 +78,7 @@ void ir_generator::generate_statement(const Node::Stmt& statement)
         [this](const Node::Statement::Assign* node) { generate_assign(*node); },
         [this](const Node::Statement::If* node) { generate_if(*node); },
         [this](const Node::Statement::While* node) { generate_while(*node); },
+        [this](const Node::Statement::For* node) { generate_for(*node); },
         [this](const Node::Scope* node) { generate_scope(*node); }
     }, statement.stmt);
 }
@@ -118,6 +119,11 @@ void ir_generator::generate_assign(const Node::Statement::Assign& statement)
     if (found == nullptr)
     {
         m_error_handler << make_error(statement.identifier, "Undeclared variable ", name, ".");
+        return;
+    }
+    if (found->counts_loop)
+    {
+        m_error_handler << make_error(statement.identifier, "Can't change ", name, ", because the for loop counts with it.");
         return;
     }
     if (!found->can_change)
@@ -182,6 +188,102 @@ void ir_generator::generate_while(const Node::Statement::While& statement)
     end_block(ir::jump{ loop });
 
     continue_in(done);
+}
+
+void ir_generator::generate_for(const Node::Statement::For& statement)
+{
+    const auto line = m_line;
+    // Both ends are worked out once, before the counter exists
+    const auto start = generate_loop_end(*statement.start);
+    auto end = generate_loop_end(*statement.end);
+
+    const std::string name = statement.counter.value().value();
+    const ir::slot_id counter{ m_function.slots.size() };
+    m_function.slots.push_back({ .name = name, .kind = ir::type::integer });
+    add(ir::store{ .to = counter, .from = start });
+
+    // A value only lasts for one block, so the end has to be kept in a slot of its own unless it's a plain number
+    std::optional<ir::slot_id> end_slot;
+    if (std::holds_alternative<ir::value_id>(end))
+    {
+        end_slot = ir::slot_id{ m_function.slots.size() };
+        m_function.slots.push_back({ .name = name + ".end", .kind = ir::type::integer });
+        add(ir::store{ .to = end_slot.value(), .from = end });
+    }
+    // Compares the counter with the end, and goes to one of two blocks
+    const auto compare = [&](ir::operation op, ir::block_id if_true, ir::block_id if_false) {
+        const auto current = create_value(ir::type::integer);
+        add(ir::load{ .result = current, .from = counter });
+        if (end_slot.has_value())
+        {
+            const auto loaded = create_value(ir::type::integer);
+            add(ir::load{ .result = loaded, .from = end_slot.value() });
+            end = loaded;
+        }
+        const auto result = create_value(ir::type::boolean);
+        add(ir::binary{ .result = result, .op = op, .lhs = current, .rhs = end });
+        end_block(ir::branch{ .condition = result, .if_true = if_true, .if_false = if_false });
+    };
+
+    const auto loop = create_block("loop");
+    const auto body = create_block("body");
+    const auto next = create_block("next");
+    const auto done = create_block("done");
+    if (!statement.includes_start)
+    {
+        // Adding 1 to the largest int would wrap round, so check that there is anything to count first
+        const auto first = create_block("first");
+        compare(ir::operation::less, first, done);
+        continue_in(first);
+        add_one(counter);
+    }
+    end_block(ir::jump{ loop });
+
+    continue_in(loop);
+    compare(statement.includes_end ? ir::operation::less_equal : ir::operation::less, body, done);
+
+    continue_in(body);
+    const auto outer_start = std::exchange(m_scope_start, m_variables.size());
+    m_variables.push_back({ .name = name, .slot = counter, .can_change = false, .type = ir::type::integer, .counts_loop = true });
+    generate_scope(*statement.scope);
+    m_variables.resize(m_scope_start);
+    m_scope_start = outer_start;
+
+    m_line = line; // a debugger shows the loop's own line again after the last statement inside
+    if (statement.includes_end)
+    {
+        // The end may be the largest int, so stop there instead of counting past it
+        compare(ir::operation::less, next, done);
+        continue_in(next);
+        add_one(counter);
+        end_block(ir::jump{ body });
+    }
+    else
+    {
+        add_one(counter);
+        end_block(ir::jump{ loop });
+    }
+
+    continue_in(done);
+}
+
+ir::operand ir_generator::generate_loop_end(const Node::Expr& expr)
+{
+    const auto result = generate_expr(expr);
+    if (result.type.has_value() && result.type != ir::type::integer)
+    {
+        m_error_handler << make_error(expr.position, "A for loop counts with ints, so this can't be " + a_type(result.type.value()) + ".");
+    }
+    return result.operand;
+}
+
+void ir_generator::add_one(ir::slot_id slot)
+{
+    const auto before = create_value(ir::type::integer);
+    add(ir::load{ .result = before, .from = slot });
+    const auto after = create_value(ir::type::integer);
+    add(ir::binary{ .result = after, .op = ir::operation::add, .lhs = before, .rhs = int64_t{1} });
+    add(ir::store{ .to = slot, .from = after });
 }
 
 void ir_generator::generate_scope(const Node::Scope& scope)

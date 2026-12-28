@@ -1,0 +1,7 @@
+# expect-exit: 3
+
+# Counting past the biggest int would wrap round and never stop
+def biggest = 9223372036854775807;
+mut count = 0;
+for (biggest - 2 <= i <= biggest) { count = count + 1; }
+return count;

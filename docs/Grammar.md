@@ -48,7 +48,12 @@ $$
 &| \space [\text{Scope}] \\
 &| \space [\text{Comment}] \\
 &| \space \text{``if''}, \text{``(''}, \text{[Expr]}, \text{``)''}, [\text{Scope}], [\text{IfPredicate}] \\
-&| \space \text{``while''}, \text{``(''}, \text{[Expr]}, \text{``)''}, [\text{Scope}]; \\
+&| \space \text{``while''}, \text{``(''}, \text{[Expr]}, \text{``)''}, [\text{Scope}] \\
+&| \space \text{``for''}, \text{``(''}, [\text{LoopEnd}], [\text{LoopLimiter}], [\text{Identifier}], [\text{LoopLimiter}], [\text{LoopEnd}], \text{``)''}, [\text{Scope}]; \\
+\\
+[\text{LoopEnd}] &= [\text{Term}] \space | \space [\text{BinaryExpr}]; \\
+\\
+[\text{LoopLimiter}] &= \text{``<'' | ``<=''}; \\
 \\
 [\text{OptionalType}] &= \text{``:'', ``int''} \\
 &| \space \text{``:'', ``float''} \\
@@ -59,11 +64,6 @@ $$
 &| \space \text{else}, [\text{Scope}] \\
 &| \space \epsilon; \\
 \\
-% \text{for} [\text{Expr}] [\text{LoopLimiter}] \text{identifier} [\text{LoopLimiter}] [\text{Expr}] [\text{Scope}]
-% [\text{LoopLimiter}] &\to \begin{cases}
-%     \text{"<"} \\
-%     \text{"<="} \\
-% \end{cases} \\
 \end{align*}
 $$
 

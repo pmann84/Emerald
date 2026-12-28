@@ -1,0 +1,10 @@
+# expect-exit: 4
+
+# Changing the variable that the end came from doesn't change how many times it runs
+mut end = 4;
+mut count = 0;
+for (0 <= i < end) {
+    end = end + 1;
+    count = count + 1;
+}
+return count;

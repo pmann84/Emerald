@@ -22,6 +22,7 @@ educational project that is also for real use, mainly by its author, so the lang
 | Comments | `#` for one line, `#* ... *#` for several |
 | Variables | `def` is fixed, `mut` can change |
 | Types | Written after the name. Optional on variables, required on function inputs and results |
+| Counting loops | `for (0 <= i < 10)`. Each side is `<` or `<=`, so it shows whether that end is included |
 | Errors | `!` marks a result that can fail. `try` passes the error up, `catch` handles it. Ignoring one is a compile error. No exceptions |
 | Missing values | `User?` may be `none` and must be checked before use. No null in safe code |
 | Data and behaviour | Classes only, with several parents allowed. Inheriting the same data twice is a compile error |

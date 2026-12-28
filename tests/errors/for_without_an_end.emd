@@ -1,0 +1,4 @@
+# expect-error: Ln 2:12: A for loop is written like for (0 <= i < 10).
+for (0 <= i) {
+    return i;
+}

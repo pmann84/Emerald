@@ -1,0 +1,4 @@
+# expect-error: Ln 2:15: Expected ) after the end of the for loop's range.
+for (0 <= i < 10 < 20) {
+    return i;
+}

@@ -1,0 +1,6 @@
+# expect-exit: 7
+
+for (0 <= i < 100) {
+    if (i * i > 40) { return i; }
+}
+return 0;

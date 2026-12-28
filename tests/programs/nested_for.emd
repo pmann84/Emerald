@@ -1,0 +1,13 @@
+# expect-exit: 46
+
+# The inner loop uses the outer counter, then hides it with its own
+mut total = 0;
+for (1 <= i <= 4) {
+    for (0 <= j < i) { total = total + j; }
+    for (i <= i <= 4) { total = total + i; }
+    if (i == 4) {
+        def i = 6;
+        total = total + i;
+    }
+}
+return total;

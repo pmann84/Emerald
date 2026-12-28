@@ -25,6 +25,7 @@ private:
         ir::slot_id slot;
         bool can_change = false;
         std::optional<ir::type> type; // nothing if a mistake means that we can't tell
+        bool counts_loop = false; // true if a for loop counts with it
     };
 
     // The result of an expression
@@ -41,6 +42,11 @@ private:
     void generate_assign(const Node::Statement::Assign& statement);
     void generate_if(const Node::Statement::If& statement);
     void generate_while(const Node::Statement::While& statement);
+    void generate_for(const Node::Statement::For& statement);
+    // One end of a for loop
+    ir::operand generate_loop_end(const Node::Expr& expr);
+    // Adds 1 to an int variable
+    void add_one(ir::slot_id slot);
     // Runs one of two paths, and carries on in the done block after either of them
     void generate_choice(const Node::Expr& condition, const Node::Scope& scope,
                          const std::optional<Node::IfPredicate*>& otherwise, ir::block_id done);

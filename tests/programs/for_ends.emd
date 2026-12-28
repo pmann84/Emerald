@@ -1,0 +1,16 @@
+# expect-exit: 232
+
+# Which numbers each kind of loop counts, as digits: 2 3 4, then 3 4, then 2 3, then 3
+mut seen = 0;
+for (2 <= i <= 4) { seen = seen * 10 + i; }
+mut right = seen == 234;
+seen = 0;
+for (2 < i <= 4) { seen = seen * 10 + i; }
+right = right == (seen == 34);
+seen = 0;
+for (2 <= i < 4) { seen = seen * 10 + i; }
+right = right == (seen == 23);
+seen = 0;
+for (2 < i < 4) { seen = seen * 10 + i; }
+if (right) { return seen + 229; }
+return 0;

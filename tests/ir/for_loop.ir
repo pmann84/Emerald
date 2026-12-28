@@ -1,0 +1,63 @@
+fn main() -> int {
+    slot size: int
+    slot total: int
+    slot i: int
+    slot i.end: int
+    slot i.2: int
+
+start:
+    store size, 3
+    store total, 0
+    %1: int = load size
+    store i, 0
+    store i.end, %1
+    jump loop
+
+loop:
+    %2: int = load i
+    %3: int = load i.end
+    %4: bool = less %2, %3
+    branch %4, body, done
+
+body:
+    %5: int = load total
+    %6: int = load i
+    %7: int = add %5, %6
+    store total, %7
+    %8: int = load i
+    %9: int = add %8, 1
+    store i, %9
+    jump loop
+
+done:
+    store i.2, 0
+    %10: int = load i.2
+    %11: bool = less %10, 9
+    branch %11, first, done.2
+
+first:
+    %12: int = load i.2
+    %13: int = add %12, 1
+    store i.2, %13
+    jump loop.2
+
+loop.2:
+    %14: int = load i.2
+    %15: bool = less_equal %14, 9
+    branch %15, body.2, done.2
+
+body.2:
+    %16: int = load i.2
+    %17: bool = less %16, 9
+    branch %17, next, done.2
+
+next:
+    %18: int = load i.2
+    %19: int = add %18, 1
+    store i.2, %19
+    jump body.2
+
+done.2:
+    %20: int = load total
+    return %20
+}

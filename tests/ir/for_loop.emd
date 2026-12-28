@@ -1,0 +1,8 @@
+def size = 3;
+mut total = 0;
+for (0 <= i < size) {
+    total = total + i;
+}
+for (0 < i <= 9) {
+}
+return total;

@@ -100,6 +100,7 @@ namespace Node {
     namespace Statement {
         struct If;
         struct While;
+        struct For;
 
         struct Return
         {
@@ -123,7 +124,7 @@ namespace Node {
     }
     struct Stmt
     {
-        std::variant<Statement::Return*, Statement::Variable*, Scope*, Statement::If*, Statement::Assign*, Statement::While*> stmt;
+        std::variant<Statement::Return*, Statement::Variable*, Scope*, Statement::If*, Statement::Assign*, Statement::While*, Statement::For*> stmt;
         size_t line = 0; // where it starts in the source
     };
 
@@ -162,6 +163,17 @@ namespace Node {
         struct While {
             Expr* expr;
             Scope* scope;
+        };
+
+        // Counts up from one end to the other, as in "for (0 <= i < 10) { }"
+        struct For
+        {
+            Expr* start = nullptr;
+            bool includes_start = false;
+            Token counter;
+            bool includes_end = false;
+            Expr* end = nullptr;
+            Scope* scope = nullptr;
         };
     }
 

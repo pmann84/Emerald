@@ -19,10 +19,10 @@ You can see the language grammar in the [`docs` folder of this repo](docs/Gramma
 - Basic mathematical expressions using `+`, `-`, `*`, `/`
 - If/else-if/else statements (`if (...) {} else if (...) {} else {}`)
 - While loops (`while (...) {}`)
+- For loops that count up (`for (0 <= i < 10) {}`)
 - Comparisons (`==`, `!=`, `<`, `>`, `<=`, `>=`)
 
 ### Up-and-Coming Features
-- For loop
 - Basic Functions
 - Variable assignment in if/while expression (`if (def a = ...) {}` etc)
 - External code

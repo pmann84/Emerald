@@ -1,0 +1,4 @@
+# expect-error: Ln 2:9: A for loop counts up, so it needs < or <= here.
+for (10 > i >= 0) {
+    return i;
+}

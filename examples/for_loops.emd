@@ -1,0 +1,21 @@
+# expect-exit: 85
+
+mut total = 0;
+
+# Counts from 0 to 9. The < at the end leaves out the 10.
+for (0 <= i < 10) {
+    total = total + i;
+}
+
+# Use <= to include the end as well, so this counts 1, 2, 3, 4.
+for (1 <= i <= 4) {
+    total = total + i;
+}
+
+# Either end can be left out, and either can be any expression that gives an int. This counts 6, 7, 8, 9.
+def size = 5;
+for (size < number < size * 2) {
+    total = total + number;
+}
+
+return total;

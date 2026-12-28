@@ -4,6 +4,11 @@
 #include <cstdint>
 #include <iterator>
 
+namespace
+{
+    const std::string for_example = "A for loop is written like for (0 <= i < 10).";
+}
+
 Parser::Parser(std::vector<Token> tokens, ErrorHandler& errorHandler) :
     m_tokens(std::move(tokens)),
     m_allocator(1024 * 1024),
@@ -258,6 +263,11 @@ Node::Stmt* Parser::parse_statement()
         return m_allocator.alloc<Node::Stmt>(m_allocator.alloc<Node::Statement::While>(condition, scope), line);
     }
 
+    if (try_consume(Token::Kind::For))
+    {
+        return m_allocator.alloc<Node::Stmt>(parse_for(), line);
+    }
+
     fail("Invalid statement.");
 }
 
@@ -311,6 +321,56 @@ Node::Expr* Parser::parse_condition(const std::string& keyword)
     auto* condition = parse_expr("Expected an expression in the " + keyword + " condition.");
     expect(Token::Kind::CloseParen, "Expected ) after " + keyword + " expression.");
     return condition;
+}
+
+Node::Statement::For* Parser::parse_for()
+{
+    try
+    {
+        // The ends can be sums, but a comparison in one would take the < that belongs to the loop
+        const int above_comparisons = 2;
+        expect(Token::Kind::OpenParen, "Expected ( after for.");
+        auto* start = parse_expr(for_example, above_comparisons);
+        const bool includes_start = parse_for_limit();
+        const auto counter = try_consume(Token::Kind::Identifier);
+        if (!counter.has_value())
+        {
+            fail(for_example);
+        }
+        const bool includes_end = parse_for_limit();
+        auto* end = parse_expr(for_example, above_comparisons);
+        expect(Token::Kind::CloseParen, "Expected ) after the end of the for loop's range.");
+        auto* scope = parse_scope();
+        return m_allocator.alloc<Node::Statement::For>(start, includes_start, counter.value(), includes_end, end, scope);
+    }
+    catch (const ParseFailure&)
+    {
+        skip_for_header();
+        throw;
+    }
+}
+
+bool Parser::parse_for_limit()
+{
+    if (next_is(Token::Kind::GreaterThan) || next_is(Token::Kind::GreaterThanEquals))
+    {
+        fail("A for loop counts up, so it needs < or <= here.");
+    }
+    if (!next_is(Token::Kind::LessThan) && !next_is(Token::Kind::LessThanEquals))
+    {
+        fail(for_example);
+    }
+    return consume().kind() == Token::Kind::LessThanEquals;
+}
+
+void Parser::skip_for_header()
+{
+    const auto line = m_tokens.at(m_token_pos - 1).info()->Line;
+    while (peek().has_value() && peek()->info()->Line == line
+        && !next_is(Token::Kind::OpenCurly) && !next_is(Token::Kind::CloseCurly))
+    {
+        consume();
+    }
 }
 
 Node::Scope* Parser::parse_scope()
