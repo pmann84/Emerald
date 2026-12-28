@@ -27,6 +27,12 @@ namespace
                 return false;
         }
     }
+
+    // Whether a statement that begins with this has a scope as part of it
+    bool has_scope(Token::Kind kind)
+    {
+        return kind == Token::Kind::If || kind == Token::Kind::While || kind == Token::Kind::For || kind == Token::Kind::Fn;
+    }
 }
 
 Parser::Parser(std::vector<Token> tokens, ErrorHandler& errorHandler) :
@@ -148,7 +154,9 @@ std::optional<Node::Stmt*> Parser::parse_statement_or_skip(bool is_top_level)
         // later line it starts a new statement and must not be skipped
         const bool startsNewLine = m_token_pos > start && peek().has_value()
             && peek()->info()->Line > m_tokens[m_token_pos - 1].info()->Line;
-        if (!startsNewLine || !can_start_statement(peek()->kind()))
+        // The scope of an if, loop or function can be on a line of its own, and is still part of it
+        const bool isOwnScope = next_is(Token::Kind::OpenCurly) && has_scope(m_tokens[start].kind());
+        if (!startsNewLine || isOwnScope || !can_start_statement(peek()->kind()))
         {
             skip_statement();
         }
@@ -177,8 +185,14 @@ void Parser::skip_open_brackets(size_t start)
         return;
     }
 
+    // A loop written like C++ has semicolons that don't end the statement
+    const bool is_loop = m_tokens[start].kind() == Token::Kind::For;
     for (size_t position = m_token_pos; position < m_tokens.size() && !starts_or_ends_scope(position); ++position)
     {
+        if (m_tokens[position].kind() == Token::Kind::SemiColon && !is_loop)
+        {
+            break;
+        }
         depth += change_in_depth(position);
         if (depth == 0)
         {
@@ -187,9 +201,8 @@ void Parser::skip_open_brackets(size_t start)
         }
     }
 
-    // They are never closed. A loop written like C++ has semicolons that don't end the statement, so skip the
-    // rest of its line as well
-    if (m_tokens[start].kind() == Token::Kind::For)
+    // The statement never closes them, so all that is certain is that the rest of a loop's line belongs to it
+    if (is_loop)
     {
         const auto line = m_tokens[m_token_pos - 1].info()->Line;
         while (peek().has_value() && peek()->info()->Line == line && !starts_or_ends_scope(m_token_pos))

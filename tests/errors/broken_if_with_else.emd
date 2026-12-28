@@ -1,0 +1,12 @@
+# expect-error: Ln 4:9: Expected an expression after the operator.
+# expect-error: Ln 12:5: Expected a variable name after def.
+mut x = 1;
+if (x < )
+{
+    x = 2;
+}
+else
+{
+    x = 3;
+}
+def = 5;
