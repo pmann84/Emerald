@@ -32,22 +32,24 @@ private:
     [[noreturn]] void fail_at(const Token& token, const std::string& message);
     // Skips the rest of a broken statement so that later errors can still be found
     void skip_statement();
+    // Goes past any brackets that the broken statement, which began at start, is still inside of
+    void skip_open_brackets(size_t start);
 
     // Returns nothing if the statement had an error
-    std::optional<Node::Stmt*> parse_statement_or_skip();
-    Node::Stmt* parse_statement();
+    std::optional<Node::Stmt*> parse_statement_or_skip(bool is_top_level);
+    // Functions can only be at the top level
+    Node::Stmt* parse_statement(bool is_top_level);
     std::optional<Node::Term*> parse_term();
     Node::Expr* parse_expr(const std::string& error, int min_precedence = 0);
     Node::Expr* make_operation(const Token& op, Node::Expr* lhs, Node::Expr* rhs);
     Node::Expr* parse_condition(const std::string& keyword);
     Node::Statement::For* parse_for();
-    // Reads the part in brackets. The loop has no scope yet
-    Node::Statement::For* parse_for_header();
     // Reads the < or <= on either side of the counter. Returns true if it is <=, which includes that end
     bool parse_for_limit();
-    // Skips the rest of a broken loop header, which may have semicolons in it if it's written like C++. Takes the
-    // position of the token after "for"
-    void skip_for_header(size_t header);
+    Node::Statement::Function* parse_function();
+    Node::Statement::Function::Input parse_input();
+    // Reads what comes after the name of the function
+    Node::Call* parse_call(const Token& name);
     Node::Scope* parse_scope();
     std::optional<Node::IfPredicate*> parse_if_predicate();
 

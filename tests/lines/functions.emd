@@ -1,0 +1,11 @@
+# expect-lines: 9 10 11 2 4 5 7
+fn add(a: int,
+       b: int) -> int {
+    def c = a + b;
+    return c;
+}
+fn nothing() { add(1, 2); }
+
+nothing();
+def a = add(1, 2);
+return a;

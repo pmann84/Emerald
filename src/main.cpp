@@ -12,18 +12,26 @@
 
 #include <sage/argparse/argparse.hpp>
 
+#include <algorithm>
 #include <exception>
 #include <filesystem>
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <utility>
+#include <vector>
 
 // Prints everything the error handler has collected, and returns true if any of it was an error
 static bool reportErrors(const ErrorHandler& errorHandler)
 {
-    for (const auto& error : errorHandler)
+    // The statements outside functions are checked before the ones inside, so put the errors in the order of the source
+    std::vector<Message> errors(errorHandler.begin(), errorHandler.end());
+    std::stable_sort(errors.begin(), errors.end(), [](const Message& a, const Message& b) {
+        return std::pair(a.Info.Line, a.Info.Pos) < std::pair(b.Info.Line, b.Info.Pos);
+    });
+    for (const auto& error : errors)
     {
-        std::cerr << error << std::endl;
+        std::cerr << error << '\n';
     }
     return errorHandler.hasErrored();
 }

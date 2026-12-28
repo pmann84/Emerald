@@ -4,7 +4,7 @@
 |---|---|
 | `tokeniserTests.cpp` | How source text is split into tokens |
 | `irCheckerTests.cpp` | The checker finds mistakes in the middle layer |
-| `nasmBackendTests.cpp` | The backend handles cases that no program produces yet |
+| `nasmBackendTests.cpp` | The backend handles cases that are easier to check in the assembly |
 | `checkEmitRejected.cmake` | Bad uses of `--emit` give an error and make nothing |
 | [`ir`](ir) | Programs turn into the middle layer we expect |
 | [`lines`](lines) | Debuggers are told the right line for each part of a program |
@@ -29,7 +29,8 @@ Add `-R errors` to run one group, or `-R errors/unclosed_comment` to run one tes
 Add a `.emd` file to `errors` or `programs`. A comment in it says what should happen:
 
 - `# expect-exit: 42` means it compiles, runs and exits with 42.
-- `# expect-error: Ln 2:9: Expected ;` means the compiler reports exactly one error, and it contains that text.
+- `# expect-error: Ln 2:9: Expected ;` means the compiler reports exactly one error, and it contains that text. Add
+  more of these lines if it should report more, in the same order.
 
 ## Adding a middle layer test
 

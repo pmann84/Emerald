@@ -1,0 +1,6 @@
+# expect-error: Ln 3:9: Identifier a already used.
+fn two(a: int) -> int {
+    def a = 2;
+    return a;
+}
+return two(1);

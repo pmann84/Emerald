@@ -1,0 +1,4 @@
+# expect-error: Ln 4:7: Expected a value to give the function.
+fn two(a: int, b: int) {
+}
+two(1,);

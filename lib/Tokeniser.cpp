@@ -32,10 +32,12 @@ std::map<std::string, Token::Kind> Tokeniser::TwoSymbolTokenMap = {
     {"==", Token::Kind::EqualsEquals},
     {"!=", Token::Kind::NotEquals},
     {"<=", Token::Kind::LessThanEquals},
-    {">=", Token::Kind::GreaterThanEquals}
+    {">=", Token::Kind::GreaterThanEquals},
+    {"->", Token::Kind::Arrow}
 };
 
 std::map<std::string, Token::Kind> Tokeniser::KeywordTokenMap = {
+    {"fn", Token::Kind::Fn},
     {"return", Token::Kind::Return},
     {"def", Token::Kind::Def},
     {"mut", Token::Kind::Mut},

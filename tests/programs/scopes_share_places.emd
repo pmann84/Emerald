@@ -1,0 +1,16 @@
+# expect-exit: 36
+
+# Variables in scopes that have ended give their place in memory to later ones. The outer ones have to keep theirs
+def a = 1;
+{ def b = 2; def c = 3; }
+def d = 4;
+{ def e = 5; { def f = 6; } def g = 7; }
+mut h = 8;
+for (0 <= i < 3) {
+    def j = i;
+    { def k = 9; }
+    h = h + j;
+}
+for (h <= i <= h) { h = h + 1; }
+def l = 19;
+return a + d + h + l;

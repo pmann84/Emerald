@@ -1,0 +1,6 @@
+# expect-exit: 12
+
+# A variable can have the same name as a function, and brackets always mean the function
+fn area(area: int) -> int { return area * 2; }
+def area = area(6);
+return area;

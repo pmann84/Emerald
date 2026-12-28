@@ -53,8 +53,9 @@ namespace {
     class function_printer
     {
     public:
-        function_printer(const function& function, std::ostream& os)
-            : m_function(function)
+        function_printer(const program& program, const function& function, std::ostream& os)
+            : m_program(&program)
+            , m_function(function)
             , m_os(os)
             , m_slots(unique_names(function.slots, &slot::name))
             , m_labels(block_names(function))
@@ -63,14 +64,24 @@ namespace {
 
         void print()
         {
-            m_os << "fn " << m_function.name << "() -> " << type_name(m_function.result) << " {\n";
-            for (size_t i = 0; i < m_function.slots.size(); ++i)
+            m_os << "fn " << m_function.name << "(";
+            for (size_t i = 0; i < m_function.inputs; ++i)
+            {
+                m_os << (i > 0 ? ", " : "") << m_slots[i] << ": " << type_name(m_function.slots[i].kind);
+            }
+            m_os << ")";
+            if (m_function.result.has_value())
+            {
+                m_os << " -> " << type_name(m_function.result.value());
+            }
+            m_os << " {\n";
+            for (size_t i = m_function.inputs; i < m_function.slots.size(); ++i)
             {
                 m_os << "    slot " << m_slots[i] << ": " << type_name(m_function.slots[i].kind) << "\n";
             }
             for (size_t i = 0; i < m_function.blocks.size(); ++i)
             {
-                if (i > 0 || !m_function.slots.empty())
+                if (i > 0 || m_function.slots.size() > m_function.inputs)
                 {
                     m_os << "\n";
                 }
@@ -110,6 +121,19 @@ namespace {
             write_result(step.result);
             m_os << "convert " << text(step.from);
         }
+        void operator()(const call& step)
+        {
+            if (step.result.has_value())
+            {
+                write_result(step.result.value());
+            }
+            m_os << "call " << m_program->functions.at(step.to.index).name << "(";
+            for (size_t i = 0; i < step.inputs.size(); ++i)
+            {
+                m_os << (i > 0 ? ", " : "") << text(step.inputs[i]);
+            }
+            m_os << ")";
+        }
         void operator()(const jump& end)
         {
             m_os << "jump " << m_labels.at(end.to.index);
@@ -120,7 +144,11 @@ namespace {
         }
         void operator()(const leave& end)
         {
-            m_os << "return " << text(end.result);
+            m_os << "return";
+            if (end.result.has_value())
+            {
+                m_os << " " << text(end.result.value());
+            }
         }
 
     private:
@@ -145,6 +173,7 @@ namespace {
             m_os << value_name(result) << ": " << type_name(m_function.values.at(result.index)) << " = ";
         }
 
+        const program* m_program;
         const function& m_function;
         std::ostream& m_os;
         std::vector<std::string> m_slots;
@@ -161,7 +190,7 @@ std::string ir::print(const program& program)
         {
             os << "\n";
         }
-        function_printer(program.functions[i], os).print();
+        function_printer(program, program.functions[i], os).print();
     }
     return os.str();
 }

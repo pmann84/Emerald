@@ -23,6 +23,8 @@ educational project that is also for real use, mainly by its author, so the lang
 | Variables | `def` is fixed, `mut` can change |
 | Types | Written after the name. Optional on variables, required on function inputs and results |
 | Counting loops | `for (0 <= i < 10)`. Each side is `<` or `<=`, so it shows whether that end is included |
+| Functions | `fn area(width: int, height: int) -> int { }`, without the `->` part if there is no result |
+| Where a program starts | At its first statement. There is no `main` function. It exits with 0 unless it uses `return` |
 | Errors | `!` marks a result that can fail. `try` passes the error up, `catch` handles it. Ignoring one is a compile error. No exceptions |
 | Missing values | `User?` may be `none` and must be checked before use. No null in safe code |
 | Data and behaviour | Classes only, with several parents allowed. Inheriting the same data twice is a compile error |
@@ -110,7 +112,6 @@ These were not discussed. They are proposals until confirmed.
 
 - `int` and `float` are 64-bit. Sized types such as `i8`, `u32` and `f32` also exist.
 - Strings are UTF-8.
-- A program starts at `fn main()`, replacing today's top-level statements.
 - A parent class with no data can be inherited by several routes, so it can act as an interface.
 - The file ending stays `.emd`.
 
@@ -120,4 +121,5 @@ These were not discussed. They are proposals until confirmed.
 - How a list holds objects of different child classes.
 - How functions may return something that was lent to them.
 - How threads share data safely.
-- How code is split into modules, and what is public.
+- How code is split into modules, and what is public. Also where a program with several files starts, and what can go
+  outside functions ([issue 12](https://github.com/pmann84/Emerald/issues/12)).

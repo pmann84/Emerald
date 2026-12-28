@@ -1,0 +1,5 @@
+# expect-error: Ln 2:8: Expected : and a type after the input's name.
+fn two(a) -> int {
+    return 2;
+}
+return two(1);

@@ -1,0 +1,3 @@
+# expect-error: Ln 2:11: Expected , or ) after the input.
+fn two(a: int b: int) {
+}

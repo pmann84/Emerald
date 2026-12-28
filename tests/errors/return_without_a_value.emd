@@ -1,0 +1,4 @@
+# expect-error: Ln 3:11: Invalid expression after return.
+fn nothing() {
+    return;
+}

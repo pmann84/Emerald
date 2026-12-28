@@ -1,0 +1,3 @@
+# expect-error: Ln 2:10: Expected a type after :.
+fn two(a:) {
+}

@@ -1,0 +1,4 @@
+# expect-error: Ln 4:5: Expected , or ) after the value.
+fn two(a: int) {
+}
+two(1;

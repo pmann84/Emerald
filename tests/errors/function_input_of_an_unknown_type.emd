@@ -1,0 +1,5 @@
+# expect-error: Ln 2:11: Unknown type string.
+fn two(a: string) -> int {
+    return a;
+}
+return two(1);

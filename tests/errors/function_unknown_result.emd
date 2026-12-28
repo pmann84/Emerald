@@ -1,0 +1,5 @@
+# expect-error: Ln 2:13: Unknown type number. The types are int, float and bool.
+fn two() -> number {
+    return 2;
+}
+def a: int = two();

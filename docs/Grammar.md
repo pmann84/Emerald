@@ -8,7 +8,10 @@ $$
 [\text{Terminator}] &= \text{ ``;"; } \\
 [\text{Symbol}] &= \text{`` \{ " | `` \} " | ``(" | ``)" | ``=" | ``;" | ``-" | ``+" | ``*"; } \\
 \\
-[\text{Prog}] &= \text{\{[Stmt]\};} \\
+[\text{Prog}] &= \text{\{[Stmt] | [Function]\};} \\
+\\
+[\text{Function}] &= \text{``fn'', [Identifier], ``('', [ [Input], \{``,'', [Input]\} ], ``)'', [ ``->'', [TypeName] ], [Scope];} \\
+[\text{Input}] &= \text{[Identifier], ``:'', [TypeName];} \\
 \\
 \text{[SingleLineComment]} &= \text{``\#'', [Any Character except newline];}\\
 \text{[MultiLineComment]} &= \text{``\#*'', [Any Character including newline], ``*\#'';}\\
@@ -37,7 +40,10 @@ $$
 &| \space [\text{FloatLiteral}] \\
 &| \space [\text{BoolLiteral}] \\
 &| \space [\text{Identifier}] \\
+&| \space [\text{Call}] \\
 &| \space \text{``(''}, \text{[Expr]}, \text{``)''};\\
+\\
+[\text{Call}] &= \text{[Identifier], ``('', [ [Expr], \{``,'', [Expr]\} ], ``)'';} \\
 \\
 [\text{Scope}] &= \text{ ``\{'', \{[Stmt]\}, ``\}'';} \\
 \\
@@ -45,6 +51,7 @@ $$
 &| \space \text{``def'', [Identifier], [OptionalType], ``='', [Expr], [Terminator]} \\
 &| \space \text{``mut'', [Identifier], [OptionalType], ``='', [Expr], [Terminator]} \\
 &| \space [\text{Identifier}], \text{``=''}, [\text{Expr}], [\text{Terminator}] \\
+&| \space [\text{Call}], [\text{Terminator}] \\
 &| \space [\text{Scope}] \\
 &| \space [\text{Comment}] \\
 &| \space \text{``if''}, \text{``(''}, \text{[Expr]}, \text{``)''}, [\text{Scope}], [\text{IfPredicate}] \\
@@ -55,10 +62,9 @@ $$
 \\
 [\text{LoopLimiter}] &= \text{``<'' | ``<=''}; \\
 \\
-[\text{OptionalType}] &= \text{``:'', ``int''} \\
-&| \space \text{``:'', ``float''} \\
-&| \space \text{``:'', ``bool''} \\
-&| \space \epsilon; \\
+[\text{OptionalType}] &= \text{[ ``:'', [TypeName] ];} \\
+\\
+[\text{TypeName}] &= \text{``int'' | ``float'' | ``bool'';} \\
 \\
 [\text{IfPredicate}] &= \text{``else''}, \text{``if''}, \text{``(''}, [\text{Expr}], \text{``)''}, [\text{Scope}], [\text{IfPredicate}] \\
 &| \space \text{else}, [\text{Scope}] \\

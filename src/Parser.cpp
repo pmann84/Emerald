@@ -3,10 +3,36 @@
 #include <charconv>
 #include <cstdint>
 #include <iterator>
+#include <utility>
 
 namespace
 {
     constexpr const char* for_example = "A for loop is written like for (0 <= i < 10).";
+
+    bool can_start_statement(Token::Kind kind)
+    {
+        switch (kind)
+        {
+            case Token::Kind::Fn:
+            case Token::Kind::Return:
+            case Token::Kind::Def:
+            case Token::Kind::Mut:
+            case Token::Kind::If:
+            case Token::Kind::For:
+            case Token::Kind::While:
+            case Token::Kind::Identifier:
+            case Token::Kind::OpenCurly:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // Whether a statement that begins with this has a scope as part of it
+    bool has_scope(Token::Kind kind)
+    {
+        return kind == Token::Kind::If || kind == Token::Kind::While || kind == Token::Kind::For || kind == Token::Kind::Fn;
+    }
 }
 
 Parser::Parser(std::vector<Token> tokens, ErrorHandler& errorHandler) :
@@ -106,7 +132,7 @@ Node::Program Parser::parse()
         {
             m_error_handler << make_error(consume(), "Unexpected }.");
         }
-        else if (const auto statement = parse_statement_or_skip())
+        else if (const auto statement = parse_statement_or_skip(true))
         {
             program.statements.push_back(statement.value());
         }
@@ -114,24 +140,76 @@ Node::Program Parser::parse()
     return program;
 }
 
-std::optional<Node::Stmt*> Parser::parse_statement_or_skip()
+std::optional<Node::Stmt*> Parser::parse_statement_or_skip(bool is_top_level)
 {
     const size_t start = m_token_pos;
     try
     {
-        return parse_statement();
+        return parse_statement(is_top_level);
     }
     catch (const ParseFailure&)
     {
+        skip_open_brackets(start);
         // A missing semicolon is noticed after a complete statement, so when the next token is on a
         // later line it starts a new statement and must not be skipped
         const bool startsNewLine = m_token_pos > start && peek().has_value()
             && peek()->info()->Line > m_tokens[m_token_pos - 1].info()->Line;
-        if (!startsNewLine)
+        // The scope of an if, loop or function can be on a line of its own, and is still part of it
+        const bool isOwnScope = next_is(Token::Kind::OpenCurly) && has_scope(m_tokens[start].kind());
+        if (!startsNewLine || isOwnScope || !can_start_statement(peek()->kind()))
         {
             skip_statement();
         }
         return {};
+    }
+}
+
+void Parser::skip_open_brackets(size_t start)
+{
+    const auto change_in_depth = [this](size_t position) {
+        const auto kind = m_tokens[position].kind();
+        return kind == Token::Kind::OpenParen ? 1 : kind == Token::Kind::CloseParen ? -1 : 0;
+    };
+    const auto starts_or_ends_scope = [this](size_t position) {
+        const auto kind = m_tokens[position].kind();
+        return kind == Token::Kind::OpenCurly || kind == Token::Kind::CloseCurly;
+    };
+
+    int depth = 0;
+    for (size_t position = start; position < m_token_pos; ++position)
+    {
+        depth += change_in_depth(position);
+    }
+    // A loop written like C++ has semicolons that don't end the statement, and it might not have brackets at all
+    const bool is_loop = m_tokens[start].kind() == Token::Kind::For;
+    const bool is_bare_loop = is_loop && start + 1 < m_tokens.size() && m_tokens[start + 1].kind() != Token::Kind::OpenParen;
+    if (depth <= 0 && !is_bare_loop)
+    {
+        return;
+    }
+
+    for (size_t position = m_token_pos; depth > 0 && position < m_tokens.size() && !starts_or_ends_scope(position); ++position)
+    {
+        if (m_tokens[position].kind() == Token::Kind::SemiColon && !is_loop)
+        {
+            break;
+        }
+        depth += change_in_depth(position);
+        if (depth == 0)
+        {
+            m_token_pos = position + 1;
+            return;
+        }
+    }
+
+    // There is nothing to close them, so all that is certain is that the rest of a loop's line belongs to it
+    if (is_loop)
+    {
+        const auto line = m_tokens[m_token_pos - 1].info()->Line;
+        while (peek().has_value() && peek()->info()->Line == line && !starts_or_ends_scope(m_token_pos))
+        {
+            consume();
+        }
     }
 }
 
@@ -191,7 +269,7 @@ Node::Expr* Parser::make_operation(const Token& op, Node::Expr* lhs, Node::Expr*
     }
 }
 
-Node::Stmt* Parser::parse_statement()
+Node::Stmt* Parser::parse_statement(bool is_top_level)
 {
     const auto line = m_tokens.at(m_token_pos).info()->Line;
     if (try_consume(Token::Kind::Return))
@@ -243,6 +321,13 @@ Node::Stmt* Parser::parse_statement()
         fail_at(word, "Expected def or mut before a new variable, not " + word.value().value() + ".");
     }
 
+    if (next_is(Token::Kind::Identifier) && next_is(Token::Kind::OpenParen, 1))
+    {
+        auto* call = parse_call(consume());
+        expect(Token::Kind::SemiColon, "Expected ; after expression.");
+        return m_allocator.alloc<Node::Stmt>(call, line);
+    }
+
     if (next_is(Token::Kind::OpenCurly))
     {
         return m_allocator.alloc<Node::Stmt>(parse_scope(), line);
@@ -266,6 +351,16 @@ Node::Stmt* Parser::parse_statement()
     if (try_consume(Token::Kind::For))
     {
         return m_allocator.alloc<Node::Stmt>(parse_for(), line);
+    }
+
+    if (try_consume(Token::Kind::Fn))
+    {
+        auto* function = parse_function();
+        if (!is_top_level)
+        {
+            m_error_handler << make_error(function->name, "A function can't be inside another function or a block.");
+        }
+        return m_allocator.alloc<Node::Stmt>(function, line);
     }
 
     fail("Invalid statement.");
@@ -303,6 +398,10 @@ std::optional<Node::Term*> Parser::parse_term()
 
     if (const auto identifier = try_consume(Token::Kind::Identifier))
     {
+        if (next_is(Token::Kind::OpenParen))
+        {
+            return m_allocator.alloc<Node::Term>(parse_call(identifier.value()));
+        }
         return m_allocator.alloc<Node::Term>(m_allocator.alloc<Node::Identifier>(identifier.value()));
     }
 
@@ -325,23 +424,6 @@ Node::Expr* Parser::parse_condition(const std::string& keyword)
 
 Node::Statement::For* Parser::parse_for()
 {
-    const size_t header = m_token_pos;
-    Node::Statement::For* loop = nullptr;
-    try
-    {
-        loop = parse_for_header();
-    }
-    catch (const ParseFailure&)
-    {
-        skip_for_header(header);
-        throw;
-    }
-    loop->scope = parse_scope();
-    return loop;
-}
-
-Node::Statement::For* Parser::parse_for_header()
-{
     // The ends can be sums, but a comparison in one would take the < that belongs to the loop
     expect(Token::Kind::OpenParen, "Expected ( after for.");
     auto* start = parse_expr(for_example, Token::sum_precedence);
@@ -354,7 +436,8 @@ Node::Statement::For* Parser::parse_for_header()
     const bool includes_end = parse_for_limit();
     auto* end = parse_expr(for_example, Token::sum_precedence);
     expect(Token::Kind::CloseParen, "Expected ) after the end of the for loop's range.");
-    return m_allocator.alloc<Node::Statement::For>(start, includes_start, counter.value(), includes_end, end, nullptr);
+    auto* scope = parse_scope();
+    return m_allocator.alloc<Node::Statement::For>(start, includes_start, counter.value(), includes_end, end, scope);
 }
 
 bool Parser::parse_for_limit()
@@ -370,43 +453,68 @@ bool Parser::parse_for_limit()
     return consume().kind() == Token::Kind::LessThanEquals;
 }
 
-void Parser::skip_for_header(size_t header)
+Node::Statement::Function* Parser::parse_function()
 {
-    const auto starts_or_ends_scope = [this](size_t position) {
-        const auto kind = m_tokens[position].kind();
-        return kind == Token::Kind::OpenCurly || kind == Token::Kind::CloseCurly;
-    };
-
-    size_t depth = 0;
-    for (size_t position = header; position < m_tokens.size() && !starts_or_ends_scope(position); ++position)
+    const auto name = try_consume(Token::Kind::Identifier);
+    if (!name.has_value())
     {
-        const auto kind = m_tokens[position].kind();
-        if (position == header && kind != Token::Kind::OpenParen)
-        {
-            break;
-        }
-        if (kind == Token::Kind::OpenParen)
-        {
-            depth++;
-        }
-        else if (kind == Token::Kind::CloseParen)
-        {
-            depth--;
-        }
+        fail("Expected a function name after fn.");
+    }
+    expect(Token::Kind::OpenParen, "Expected ( after the function name.");
+    std::vector<Node::Statement::Function::Input> inputs;
+    bool has_more = !next_is(Token::Kind::CloseParen);
+    while (has_more)
+    {
+        inputs.push_back(parse_input());
+        has_more = try_consume(Token::Kind::Comma).has_value();
+    }
+    expect(Token::Kind::CloseParen, "Expected , or ) after the input.");
 
-        if (depth == 0)
+    std::optional<Token> result;
+    if (try_consume(Token::Kind::Arrow))
+    {
+        result = try_consume(Token::Kind::Identifier);
+        if (!result.has_value())
         {
-            m_token_pos = position + 1;
-            return;
+            fail("Expected a type after ->.");
         }
     }
-
-    // Without a closing bracket, the header can only be trusted to go on to the end of the line
-    const auto line = m_tokens.at(m_token_pos - 1).info()->Line;
-    while (peek().has_value() && peek()->info()->Line == line && !starts_or_ends_scope(m_token_pos))
+    else if (!next_is(Token::Kind::OpenCurly))
     {
-        consume();
+        fail("Expected -> or { after the inputs.");
     }
+    auto* scope = parse_scope();
+    return m_allocator.alloc<Node::Statement::Function>(name.value(), std::move(inputs), result, scope);
+}
+
+Node::Statement::Function::Input Parser::parse_input()
+{
+    const auto name = try_consume(Token::Kind::Identifier);
+    if (!name.has_value())
+    {
+        fail("Expected the name of an input.");
+    }
+    expect(Token::Kind::Colon, "Expected : and a type after the input's name.");
+    const auto type = try_consume(Token::Kind::Identifier);
+    if (!type.has_value())
+    {
+        fail("Expected a type after :.");
+    }
+    return { .name = name.value(), .type = type.value() };
+}
+
+Node::Call* Parser::parse_call(const Token& name)
+{
+    consume(); // the opening bracket
+    std::vector<Node::Expr*> inputs;
+    bool has_more = !next_is(Token::Kind::CloseParen);
+    while (has_more)
+    {
+        inputs.push_back(parse_expr("Expected a value to give the function."));
+        has_more = try_consume(Token::Kind::Comma).has_value();
+    }
+    expect(Token::Kind::CloseParen, "Expected , or ) after the value.");
+    return m_allocator.alloc<Node::Call>(name, std::move(inputs));
 }
 
 Node::Scope* Parser::parse_scope()
@@ -415,7 +523,7 @@ Node::Scope* Parser::parse_scope()
     auto* scope = m_allocator.alloc<Node::Scope>();
     while (peek().has_value() && !next_is(Token::Kind::CloseCurly))
     {
-        if (const auto statement = parse_statement_or_skip())
+        if (const auto statement = parse_statement_or_skip(false))
         {
             scope->statements.push_back(statement.value());
         }

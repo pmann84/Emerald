@@ -1,0 +1,7 @@
+# expect-error: Ln 4:5: Expected the name of an input.
+fn add(
+    a: int,
+    3
+) -> int {
+    return a;
+}

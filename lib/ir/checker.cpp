@@ -8,8 +8,9 @@ namespace {
     class function_checker
     {
     public:
-        function_checker(const function& function, std::vector<std::string>& problems)
-            : m_function(function)
+        function_checker(const program& program, const function& function, std::vector<std::string>& problems)
+            : m_program(&program)
+            , m_function(function)
             , m_problems(problems)
             , m_set_in(function.values.size())
         {
@@ -20,6 +21,10 @@ namespace {
             if (m_function.blocks.empty())
             {
                 report("has no blocks");
+            }
+            if (m_function.inputs > m_function.slots.size())
+            {
+                report("has more inputs than slots");
             }
             for (m_block = 0; m_block < m_function.blocks.size(); ++m_block)
             {
@@ -76,6 +81,35 @@ namespace {
             }
             set(step.result, type::integer);
         }
+        void operator()(const call& step)
+        {
+            const auto* callee = step.to.index < m_program->functions.size() ? &m_program->functions[step.to.index] : nullptr;
+            if (callee == nullptr)
+            {
+                report_in_block("calls a function that doesn't exist");
+            }
+            else if (step.inputs.size() != callee->inputs)
+            {
+                report_in_block("calls " + callee->name + " with the wrong number of inputs");
+            }
+            for (size_t i = 0; i < step.inputs.size(); ++i)
+            {
+                const auto input = use(step.inputs[i]);
+                if (callee != nullptr && i < callee->inputs && i < callee->slots.size() && input.has_value()
+                    && input != callee->slots[i].kind)
+                {
+                    report_in_block("calls " + callee->name + " with the wrong type of input");
+                }
+            }
+            if (step.result.has_value())
+            {
+                if (callee != nullptr && !callee->result.has_value())
+                {
+                    report_in_block("uses the result of " + callee->name + ", which doesn't give one");
+                }
+                set(step.result.value(), callee != nullptr ? callee->result : std::nullopt);
+            }
+        }
         void operator()(const jump& end)
         {
             use(end.to);
@@ -91,7 +125,12 @@ namespace {
         }
         void operator()(const leave& end)
         {
-            const auto result = use(end.result);
+            if (end.result.has_value() != m_function.result.has_value())
+            {
+                report_in_block(end.result.has_value() ? "returns a result, but shouldn't" : "doesn't return a result");
+                return;
+            }
+            const auto result = end.result.has_value() ? use(end.result.value()) : std::nullopt;
             if (result.has_value() && result != m_function.result)
             {
                 report_in_block("returns the wrong type");
@@ -165,6 +204,7 @@ namespace {
             report("in block " + block_names(m_function)[m_block] + " " + problem);
         }
 
+        const program* m_program;
         const function& m_function;
         std::vector<std::string>& m_problems;
         std::vector<std::optional<size_t>> m_set_in; // the block that sets each value
@@ -177,7 +217,7 @@ std::vector<std::string> ir::check(const program& program)
     std::vector<std::string> problems;
     for (const auto& function : program.functions)
     {
-        function_checker(function, problems).check();
+        function_checker(program, function, problems).check();
     }
     return problems;
 }

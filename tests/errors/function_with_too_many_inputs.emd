@@ -1,0 +1,5 @@
+# expect-error: Ln 5:8: two takes 1 input, but this gives it 2.
+fn two(a: int) -> int {
+    return a;
+}
+return two(1, 2);

@@ -1,0 +1,5 @@
+# expect-error: Ln 3:12: half returns a float, so it can't return an int. Write 1.0 to make it a float.
+fn half() -> float {
+    return 1;
+}
+half();

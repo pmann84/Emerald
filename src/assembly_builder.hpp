@@ -105,25 +105,44 @@ public:
                 // else has to. This is never run, and line 0 means that it isn't from the source
                 write_source_line(0);
                 m_os << "\tint3\n";
-                m_os << "_start:\n";
                 break;
             case target::windows_x64:
                 m_os << "global start\n";
                 m_os << "extern ExitProcess\n\n";
                 m_os << "section .text\n\n";
-                m_os << "start:\n";
                 break;
         }
+    }
+    // The system starts the program here
+    void start_program() {
+        m_os << (m_target == target::linux_x64 ? "_start:\n" : "start:\n");
+    }
+    // Called functions have to keep rbp for their caller, and nothing else
+    void start_function(const std::string& label) {
+        // Debuggers show the names of global labels
+        m_os << "global " << label << (m_target == target::linux_x64 ? ":function" : "") << "\n";
+        write_label(label);
+        m_os << "\tpush rbp\n";
+    }
+    void call(const std::string& label) {
+        m_os << "\tcall " << label << "\n";
+    }
+    void return_to_caller() {
+        move("rsp", "rbp");
+        m_os << "\tpop rbp\n";
+        m_os << "\tret\n";
     }
     // Makes room on the stack for a function's variables and values. They sit just below rbp
     void reserve_stack(size_t bytes) {
         move("rbp", "rsp");
+        // Both systems notice that the stack is full when the program touches memory just past its end. Touching
+        // each 4096 byte page means that a function with a lot of variables can't jump over that
+        for (size_t touched = 4096; touched < bytes; touched += 4096) {
+            move("qword [rbp - " + std::to_string(touched) + "]", "0");
+        }
         if (m_target == target::windows_x64 && bytes > 0) {
-            // Windows only adds stack memory one 4096 byte page at a time, as each page is touched.
-            // The last touch is at the very end, so that whatever is called next starts within reach
-            for (size_t touched = 4096; touched < bytes; touched += 4096) {
-                move("qword [rbp - " + std::to_string(touched) + "]", "0");
-            }
+            // Windows also adds stack memory one page at a time, as each page is touched. The last touch is at
+            // the very end, so that whatever is called next starts within reach
             move("qword [rbp - " + std::to_string(bytes) + "]", "0");
         }
         sub("rsp", std::to_string(bytes));

@@ -1,0 +1,2 @@
+# expect-error: Ln 2:8: Unknown function area.
+return area(3, 4);

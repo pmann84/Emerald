@@ -1,0 +1,4 @@
+# expect-error: Ln 2:4: A program starts at its first statement, so it doesn't have a main function.
+fn main() -> int {
+    return 0;
+}

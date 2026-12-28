@@ -1,0 +1,5 @@
+# expect-error: Ln 2:4: Expected a function name after fn.
+fn (a: int,
+    b: int) -> int {
+    return a;
+}

@@ -1,0 +1,5 @@
+# expect-error: Ln 3:1: Expected an expression after the operator.
+while (1 <
+) {
+    return 1;
+}

@@ -1,0 +1,6 @@
+# expect-error: Ln 4:5: Can't change size here, because it is outside the function.
+mut size = 3;
+fn grow() {
+    size = 4;
+}
+grow();

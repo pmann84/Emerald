@@ -1,0 +1,4 @@
+# expect-error: Ln 3:14: Expected close parenthesis.
+# expect-error: Ln 4:5: Expected a variable name after def.
+mut x = (1 + 2;
+def = 5;

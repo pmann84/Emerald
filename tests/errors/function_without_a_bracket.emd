@@ -1,0 +1,3 @@
+# expect-error: Ln 2:4: Expected ( after the function name.
+fn two {
+}
