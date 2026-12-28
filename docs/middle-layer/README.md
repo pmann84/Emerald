@@ -58,7 +58,7 @@ done:
 
 ## The parts
 
-- A **slot** holds a variable. It can be written to many times. A second variable called `x` is printed as `x.2`.
+- A **slot** holds a variable, or the end of a `for` loop, which is printed as `i.end`. It can be written to many times. A second variable called `x` is printed as `x.2`.
 - A **value**, such as `%1`, is the result of one step. It is set once, and only used later in the same block. Anything
   that has to last longer goes in a slot.
 - A **block**, such as `loop`, is a run of steps that always happen together. It ends by going to another block or
@@ -96,7 +96,7 @@ Every slot and value has a type, and the checker makes sure that they fit togeth
 | `lib/ir/ir.hpp`, `lib/ir/ir.cpp` | The parts described above |
 | `lib/ir/printer.cpp` | Prints them |
 | `lib/ir/checker.cpp` | Finds mistakes that the compiler made while building them. It runs on every program |
-| `src/ir_generator.cpp` | Turns the syntax tree into the middle layer, and reports undeclared variables, repeated variables, changes to a `def` and types that don't fit |
+| `src/ir_generator.cpp` | Turns the syntax tree into the middle layer, and reports undeclared variables, repeated variables, changes to a `def` or a loop counter, and types that don't fit |
 | `src/nasm_backend.cpp` | Turns the middle layer into assembly for Linux and Windows |
 
 The backend is as simple as possible. Every slot and value lives on the stack, and each step loads what it needs into

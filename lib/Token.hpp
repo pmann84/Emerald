@@ -66,6 +66,9 @@ public:
     [[nodiscard]] std::optional<Info> info() const { return m_info; }
     [[nodiscard]] std::optional<std::string> value() const { return m_value; }
 
+    // The precedence of + and -. Everything that binds more loosely is a comparison
+    static constexpr uint8_t sum_precedence = 2;
+
     // How tightly an operator binds, or nothing if this isn't an operator between two values
     [[nodiscard]] std::optional<uint8_t> binary_precedence() const
     {
@@ -81,7 +84,7 @@ public:
                 return 1;
             case Kind::Minus:
             case Kind::Plus:
-                return 2;
+                return sum_precedence;
             case Kind::Asterisk:
             case Kind::ForwardSlash:
                 return 3;

@@ -110,7 +110,7 @@ namespace ir
         size_t end_line = 0; // the line of the source that the end came from, or 0
     };
 
-    // Somewhere to keep a variable, which can be written to many times
+    // Somewhere to keep a variable, or anything else that has to last longer than a block, which can be written to many times
     struct slot
     {
         std::string name;

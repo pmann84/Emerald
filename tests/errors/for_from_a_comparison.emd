@@ -1,0 +1,4 @@
+# expect-error: Ln 2:6: A for loop counts with ints, so this can't be a bool.
+for ((1 < 2) <= i < 3) {
+    return i;
+}

@@ -195,7 +195,7 @@ void ir_generator::generate_for(const Node::Statement::For& statement)
     const auto line = m_line;
     // Both ends are worked out once, before the counter exists
     const auto start = generate_loop_end(*statement.start);
-    auto end = generate_loop_end(*statement.end);
+    const auto end = generate_loop_end(*statement.end);
 
     const std::string name = statement.counter.value().value();
     const ir::slot_id counter{ m_function.slots.size() };
@@ -214,20 +214,20 @@ void ir_generator::generate_for(const Node::Statement::For& statement)
     const auto compare = [&](ir::operation op, ir::block_id if_true, ir::block_id if_false) {
         const auto current = create_value(ir::type::integer);
         add(ir::load{ .result = current, .from = counter });
+        auto limit = end;
         if (end_slot.has_value())
         {
             const auto loaded = create_value(ir::type::integer);
             add(ir::load{ .result = loaded, .from = end_slot.value() });
-            end = loaded;
+            limit = loaded;
         }
         const auto result = create_value(ir::type::boolean);
-        add(ir::binary{ .result = result, .op = op, .lhs = current, .rhs = end });
+        add(ir::binary{ .result = result, .op = op, .lhs = current, .rhs = limit });
         end_block(ir::branch{ .condition = result, .if_true = if_true, .if_false = if_false });
     };
 
     const auto loop = create_block("loop");
     const auto body = create_block("body");
-    const auto next = create_block("next");
     const auto done = create_block("done");
     if (!statement.includes_start)
     {
@@ -253,6 +253,7 @@ void ir_generator::generate_for(const Node::Statement::For& statement)
     if (statement.includes_end)
     {
         // The end may be the largest int, so stop there instead of counting past it
+        const auto next = create_block("next");
         compare(ir::operation::less, next, done);
         continue_in(next);
         add_one(counter);

@@ -6,7 +6,7 @@
 
 namespace
 {
-    const std::string for_example = "A for loop is written like for (0 <= i < 10).";
+    constexpr const char* for_example = "A for loop is written like for (0 <= i < 10).";
 }
 
 Parser::Parser(std::vector<Token> tokens, ErrorHandler& errorHandler) :
@@ -325,29 +325,36 @@ Node::Expr* Parser::parse_condition(const std::string& keyword)
 
 Node::Statement::For* Parser::parse_for()
 {
+    const size_t header = m_token_pos;
+    Node::Statement::For* loop = nullptr;
     try
     {
-        // The ends can be sums, but a comparison in one would take the < that belongs to the loop
-        const int above_comparisons = 2;
-        expect(Token::Kind::OpenParen, "Expected ( after for.");
-        auto* start = parse_expr(for_example, above_comparisons);
-        const bool includes_start = parse_for_limit();
-        const auto counter = try_consume(Token::Kind::Identifier);
-        if (!counter.has_value())
-        {
-            fail(for_example);
-        }
-        const bool includes_end = parse_for_limit();
-        auto* end = parse_expr(for_example, above_comparisons);
-        expect(Token::Kind::CloseParen, "Expected ) after the end of the for loop's range.");
-        auto* scope = parse_scope();
-        return m_allocator.alloc<Node::Statement::For>(start, includes_start, counter.value(), includes_end, end, scope);
+        loop = parse_for_header();
     }
     catch (const ParseFailure&)
     {
-        skip_for_header();
+        skip_for_header(header);
         throw;
     }
+    loop->scope = parse_scope();
+    return loop;
+}
+
+Node::Statement::For* Parser::parse_for_header()
+{
+    // The ends can be sums, but a comparison in one would take the < that belongs to the loop
+    expect(Token::Kind::OpenParen, "Expected ( after for.");
+    auto* start = parse_expr(for_example, Token::sum_precedence);
+    const bool includes_start = parse_for_limit();
+    const auto counter = try_consume(Token::Kind::Identifier);
+    if (!counter.has_value())
+    {
+        fail(for_example);
+    }
+    const bool includes_end = parse_for_limit();
+    auto* end = parse_expr(for_example, Token::sum_precedence);
+    expect(Token::Kind::CloseParen, "Expected ) after the end of the for loop's range.");
+    return m_allocator.alloc<Node::Statement::For>(start, includes_start, counter.value(), includes_end, end, nullptr);
 }
 
 bool Parser::parse_for_limit()
@@ -363,11 +370,40 @@ bool Parser::parse_for_limit()
     return consume().kind() == Token::Kind::LessThanEquals;
 }
 
-void Parser::skip_for_header()
+void Parser::skip_for_header(size_t header)
 {
+    const auto starts_or_ends_scope = [this](size_t position) {
+        const auto kind = m_tokens[position].kind();
+        return kind == Token::Kind::OpenCurly || kind == Token::Kind::CloseCurly;
+    };
+
+    size_t depth = 0;
+    for (size_t position = header; position < m_tokens.size() && !starts_or_ends_scope(position); ++position)
+    {
+        const auto kind = m_tokens[position].kind();
+        if (position == header && kind != Token::Kind::OpenParen)
+        {
+            break;
+        }
+        if (kind == Token::Kind::OpenParen)
+        {
+            depth++;
+        }
+        else if (kind == Token::Kind::CloseParen)
+        {
+            depth--;
+        }
+
+        if (depth == 0)
+        {
+            m_token_pos = position + 1;
+            return;
+        }
+    }
+
+    // Without a closing bracket, the header can only be trusted to go on to the end of the line
     const auto line = m_tokens.at(m_token_pos - 1).info()->Line;
-    while (peek().has_value() && peek()->info()->Line == line
-        && !next_is(Token::Kind::OpenCurly) && !next_is(Token::Kind::CloseCurly))
+    while (peek().has_value() && peek()->info()->Line == line && !starts_or_ends_scope(m_token_pos))
     {
         consume();
     }

@@ -51,7 +51,7 @@ $$
 &| \space \text{``while''}, \text{``(''}, \text{[Expr]}, \text{``)''}, [\text{Scope}] \\
 &| \space \text{``for''}, \text{``(''}, [\text{LoopEnd}], [\text{LoopLimiter}], [\text{Identifier}], [\text{LoopLimiter}], [\text{LoopEnd}], \text{``)''}, [\text{Scope}]; \\
 \\
-[\text{LoopEnd}] &= [\text{Term}] \space | \space [\text{BinaryExpr}]; \\
+[\text{LoopEnd}] &= [\text{Term}] \space | \space [\text{BinaryExpr}]; & \text{a comparison needs its own brackets} \\
 \\
 [\text{LoopLimiter}] &= \text{``<'' | ``<=''}; \\
 \\

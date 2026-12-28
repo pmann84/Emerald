@@ -41,10 +41,13 @@ private:
     Node::Expr* make_operation(const Token& op, Node::Expr* lhs, Node::Expr* rhs);
     Node::Expr* parse_condition(const std::string& keyword);
     Node::Statement::For* parse_for();
+    // Reads the part in brackets. The loop has no scope yet
+    Node::Statement::For* parse_for_header();
     // Reads the < or <= on either side of the counter. Returns true if it is <=, which includes that end
     bool parse_for_limit();
-    // Skips the rest of a broken loop header, which may have semicolons in it if it's written like C++
-    void skip_for_header();
+    // Skips the rest of a broken loop header, which may have semicolons in it if it's written like C++. Takes the
+    // position of the token after "for"
+    void skip_for_header(size_t header);
     Node::Scope* parse_scope();
     std::optional<Node::IfPredicate*> parse_if_predicate();
 

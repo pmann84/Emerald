@@ -1,0 +1,2 @@
+# expect-error: Ln 2:16: Expected {.
+for (0 <= i < 3) return 1;
