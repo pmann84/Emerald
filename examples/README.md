@@ -13,6 +13,7 @@ compiler.
 | [if_else.emd](if_else.emd) | Choosing between blocks with `if`, `else if` and `else` |
 | [comparisons.emd](comparisons.emd) | `== != < > <= >=` |
 | [while_loops.emd](while_loops.emd) | Repeating a block while a condition is true |
+| [for_loops.emd](for_loops.emd) | Counting up through a range of numbers |
 | [tour.emd](tour.emd) | Everything above in one program |
 
 ## Running one

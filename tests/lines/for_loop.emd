@@ -1,0 +1,9 @@
+# expect-lines: 2 3 4 3 6 7 6 9
+mut total = 0;
+for (0 <= i < 3) {
+    total = total + i;
+}
+for (0 < i <= 3) {
+    total = total + i;
+}
+return total;

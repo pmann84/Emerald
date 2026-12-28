@@ -1,4 +1,4 @@
-# expect-exit: 58
+# expect-exit: 68
 
 mut x = (10 - 2 #* weird intra-line comment... *#* 3) / 2; # 2
 mut x2 = 0; # I can comment stuff here - change this to 1 to execute the if (x2) block
@@ -17,6 +17,9 @@ if (x2) {
 
 while (x2 <= 10) {
     x2 = x2 + 1;
+}
+for (0 <= i < 5) {
+    x = x + i;
 }
 #*
     Here is a multi line comment with

@@ -1,0 +1,4 @@
+# expect-error: Ln 2:1: Expected ( after for.
+for 0 <= i < 10 {
+    return i;
+}

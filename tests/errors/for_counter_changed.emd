@@ -1,0 +1,4 @@
+# expect-error: Ln 3:5: Can't change i, because the for loop counts with it.
+for (0 <= i < 3) {
+    i = 5;
+}

@@ -1,0 +1,4 @@
+# expect-error: Ln 4:8: Undeclared variable i.
+for (0 <= i < 3) {
+}
+return i;

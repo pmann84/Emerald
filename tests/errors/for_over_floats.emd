@@ -1,0 +1,4 @@
+# expect-error: Ln 2:15: A for loop counts with ints, so this can't be a float.
+for (0 <= i < 1.5) {
+    return i;
+}

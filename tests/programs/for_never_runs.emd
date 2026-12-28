@@ -1,0 +1,11 @@
+# expect-exit: 3
+
+def biggest = 9223372036854775807;
+mut count = 0;
+for (5 <= i < 5) { count = count + 10; }
+for (5 < i <= 5) { count = count + 10; }
+for (5 < i < 6) { count = count + 10; }
+for (5 <= i <= 4) { count = count + 10; }
+for (biggest < i <= biggest) { count = count + 10; }
+for (biggest < i < 0) { count = count + 10; }
+return count + 3;

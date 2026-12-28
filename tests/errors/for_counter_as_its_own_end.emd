@@ -1,0 +1,3 @@
+# expect-error: Ln 2:15: Undeclared variable i.
+for (0 <= i < i) {
+}

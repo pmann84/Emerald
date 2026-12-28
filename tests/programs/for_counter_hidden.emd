@@ -1,0 +1,10 @@
+# expect-exit: 3
+
+# The body can hide the counter with a variable of its own, which doesn't change how many times it runs
+mut count = 0;
+for (0 <= i < 3) {
+    mut i = 100;
+    i = i + 1;
+    count = count + 1;
+}
+return count;

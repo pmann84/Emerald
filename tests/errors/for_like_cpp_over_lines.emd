@@ -1,0 +1,6 @@
+# expect-error: Ln 2:6: A for loop is written like for (0 <= i < 10).
+for (mut i = 0;
+     i < 10;
+     i = i + 1) {
+    return i;
+}
