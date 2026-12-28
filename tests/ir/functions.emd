@@ -1,0 +1,8 @@
+fn half(number: float) -> float {
+    return number / 2.0;
+}
+fn nothing() {
+}
+nothing();
+half(3.0);
+return half(half(5.0)) > 1.0;

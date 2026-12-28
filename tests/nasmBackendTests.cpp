@@ -34,10 +34,16 @@ namespace
 
     ir::program program_with_slots(size_t count)
     {
+        std::vector<ir::slot> slots;
+        slots.reserve(count);
+        for (size_t i = 0; i < count; ++i)
+        {
+            slots.push_back({ .name = "x", .kind = ir::type::integer, .place = i });
+        }
         return { .functions = { {
             .name = "main",
             .result = ir::type::integer,
-            .slots = std::vector<ir::slot>(count, { .name = "x", .kind = ir::type::integer }),
+            .slots = std::move(slots),
             .values = {},
             .blocks = { { "start", {}, ir::leave{ int64_t{ 0 } } } }
         } } };
@@ -66,4 +72,10 @@ TEST(NasmBackendTests, TestWindowsStackIsTouchedToItsEnd)
 {
     const auto assembly = generate_nasm(program_with_slots(1024), target::windows_x64, "test.emd");
     EXPECT_THAT(assembly, HasSubstr("mov qword [rbp - 4096], 0\n\tmov qword [rbp - 8192], 0\n\tsub rsp, 8192"));
+}
+
+TEST(NasmBackendTests, TestLinuxStackIsTouchedOnEveryPage)
+{
+    const auto assembly = generate_nasm(program_with_slots(1024), target::linux_x64, "test.emd");
+    EXPECT_THAT(assembly, HasSubstr("mov qword [rbp - 4096], 0\n\tsub rsp, 8192"));
 }

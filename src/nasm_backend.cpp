@@ -7,20 +7,26 @@
 #include <bit>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <variant>
 #include <vector>
 
 namespace {
-    // Decides where each slot and value lives on the stack. Slots keep their place for the whole
-    // function. A value only needs one until its last use, and then a later value can take it over.
+    // Decides where each slot and value lives on the stack. The caller leaves the inputs above rbp, and the rest
+    // go below it. A value only needs its place until its last use, and then a later value can take it over.
     class stack_layout
     {
     public:
         explicit stack_layout(const ir::function& function)
             : m_value_places(function.values.size(), 0)
             , m_last_uses(function.values.size(), 0)
-            , m_place_count(function.slots.size())
+            , m_slots(function.slots)
+            , m_inputs(function.inputs)
         {
+            for (size_t i = m_inputs; i < m_slots.size(); ++i)
+            {
+                m_place_count = std::max(m_place_count, m_slots[i].place + 1);
+            }
             const auto first_value_place = m_place_count;
             for (const auto& block : function.blocks)
             {
@@ -28,7 +34,12 @@ namespace {
             }
         }
 
-        [[nodiscard]] std::string address(ir::slot_id slot) const { return place_address(slot.index); }
+        [[nodiscard]] std::string address(ir::slot_id slot) const
+        {
+            // The caller's rbp and the address to go back to come between rbp and the first input
+            return slot.index < m_inputs ? "qword [rbp + " + std::to_string((slot.index + 2) * 8) + "]"
+                                         : place_address(m_slots[slot.index].place);
+        }
         [[nodiscard]] std::string address(ir::value_id value) const { return place_address(m_value_places[value.index]); }
         [[nodiscard]] size_t size_in_bytes() const { return m_place_count * 8; }
 
@@ -56,7 +67,9 @@ namespace {
             return std::visit(overloaded{
                 [](const ir::jump&) -> std::optional<ir::value_id> { return {}; },
                 [](const ir::branch& branch) { return value_in(branch.condition); },
-                [](const ir::leave& leave) { return value_in(leave.result); }
+                [](const ir::leave& leave) {
+                    return leave.result.has_value() ? value_in(leave.result.value()) : std::nullopt;
+                }
             }, end);
         }
 
@@ -80,6 +93,10 @@ namespace {
                 [&](const ir::convert& convert) {
                     use(convert.from);
                     values.set = convert.result;
+                },
+                [&](const ir::call& call) {
+                    std::for_each(call.inputs.begin(), call.inputs.end(), use);
+                    values.set = call.result;
                 }
             }, step);
             return values;
@@ -136,16 +153,20 @@ namespace {
 
         std::vector<size_t> m_value_places;
         std::vector<size_t> m_last_uses; // the position in the block of the step that last uses each value
-        size_t m_place_count;
+        std::span<const ir::slot> m_slots;
+        size_t m_inputs;
+        size_t m_place_count = 0;
     };
 
     class function_generator
     {
     public:
-        function_generator(const ir::function& function, assembly_builder& output)
-            : m_function(function)
+        function_generator(const ir::program& program, ir::function_id id, assembly_builder& output)
+            : m_program(&program)
+            , m_function(program.functions[id.index])
+            , m_is_main(id.index == 0)
             , m_output(output)
-            , m_layout(function)
+            , m_layout(m_function)
         {
         }
 
@@ -153,7 +174,17 @@ namespace {
         {
             // Making room on the stack counts as part of the first statement
             const auto& first = m_function.blocks.front();
-            m_output.set_source_line(first.steps.empty() ? first.end_line : first.steps.front().line);
+            const auto line = first.steps.empty() ? first.end_line : first.steps.front().line;
+            if (m_is_main)
+            {
+                m_output.start_program();
+                m_output.set_source_line(line);
+            }
+            else
+            {
+                m_output.set_source_line(line);
+                m_output.start_function(label(m_function));
+            }
             m_output.reserve_stack(m_layout.size_in_bytes());
             for (m_block = 0; m_block < m_function.blocks.size(); ++m_block)
             {
@@ -199,6 +230,30 @@ namespace {
             m_output.move("rax", text(step.from));
             m_output.move(m_layout.address(step.result), "rax");
         }
+        void operator()(const ir::call& step)
+        {
+            const auto bytes = std::to_string(step.inputs.size() * 8);
+            if (!step.inputs.empty())
+            {
+                m_output.sub("rsp", bytes);
+            }
+            // The last input is the furthest from what the stack has reached so far, so starting with the first would
+            // skip over memory that Windows hasn't added yet
+            for (size_t i = step.inputs.size(); i > 0; --i)
+            {
+                m_output.move("rax", text(step.inputs[i - 1]));
+                m_output.move("qword [rsp + " + std::to_string((i - 1) * 8) + "]", "rax");
+            }
+            m_output.call(label(m_program->functions[step.to.index]));
+            if (!step.inputs.empty())
+            {
+                m_output.add("rsp", bytes);
+            }
+            if (step.result.has_value())
+            {
+                m_output.move(m_layout.address(step.result.value()), "rax");
+            }
+        }
         void operator()(const ir::jump& end)
         {
             go_to(end.to);
@@ -211,8 +266,18 @@ namespace {
         }
         void operator()(const ir::leave& end)
         {
-            m_output.move("rax", text(end.result));
-            m_output.exit_program();
+            if (end.result.has_value())
+            {
+                m_output.move("rax", text(end.result.value()));
+            }
+            if (m_is_main)
+            {
+                m_output.exit_program();
+            }
+            else
+            {
+                m_output.return_to_caller();
+            }
         }
 
     private:
@@ -253,7 +318,13 @@ namespace {
 
         static std::string label(ir::block_id block)
         {
-            return "L" + std::to_string(block.index);
+            // The dot makes it belong to the function that it's in
+            return ".L" + std::to_string(block.index);
+        }
+        static std::string label(const ir::function& function)
+        {
+            // Without the start, a function could have the same name as a register or an instruction
+            return "fn_" + function.name;
         }
         [[nodiscard]] std::string text(const ir::operand& operand) const
         {
@@ -280,7 +351,9 @@ namespace {
             }
         }
 
+        const ir::program* m_program;
         const ir::function& m_function;
+        bool m_is_main;
         assembly_builder& m_output;
         stack_layout m_layout;
         size_t m_block = 0;
@@ -291,10 +364,9 @@ std::string generate_nasm(const ir::program& program, target target, const std::
 {
     assembly_builder output(target, source_path);
     output.write_header();
-    // Main is the only function until the language has them
-    for (const auto& function : program.functions)
+    for (size_t i = 0; i < program.functions.size(); ++i)
     {
-        function_generator(function, output).generate();
+        function_generator(program, { i }, output).generate();
     }
     return output.str();
 }

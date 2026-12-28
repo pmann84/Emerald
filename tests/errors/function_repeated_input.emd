@@ -1,0 +1,5 @@
+# expect-error: Ln 2:16: Identifier a already used.
+fn add(a: int, a: int) -> int {
+    return a;
+}
+return add(1, 2);

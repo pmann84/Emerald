@@ -1,0 +1,5 @@
+# expect-error: Ln 4:4: There is already a function called two.
+fn two() {
+}
+fn two() {
+}

@@ -1,0 +1,6 @@
+# expect-error: Ln 3:5: Can't change a, because it is an input. Copy it into a mut variable first.
+fn add_one(a: int) -> int {
+    a = a + 1;
+    return a;
+}
+return add_one(1);

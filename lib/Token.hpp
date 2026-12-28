@@ -17,6 +17,7 @@ public:
 
     enum class Kind
     {
+        Fn,
         Return,
         Def,
         Mut,
@@ -47,6 +48,7 @@ public:
         GreaterThan,
         LessThanEquals,
         GreaterThanEquals,
+        Arrow,
         Hash,
         SemiColon,
         Dot,

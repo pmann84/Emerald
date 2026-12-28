@@ -21,9 +21,9 @@ You can see the language grammar in the [`docs` folder of this repo](docs/Gramma
 - While loops (`while (...) {}`)
 - For loops that count up (`for (0 <= i < 10) {}`)
 - Comparisons (`==`, `!=`, `<`, `>`, `<=`, `>=`)
+- Functions (`fn area(width: int, height: int) -> int {}`)
 
 ### Up-and-Coming Features
-- Basic Functions
 - Variable assignment in if/while expression (`if (def a = ...) {}` etc)
 - External code
 - and more...

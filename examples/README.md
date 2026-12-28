@@ -14,6 +14,7 @@ compiler.
 | [comparisons.emd](comparisons.emd) | `== != < > <= >=` |
 | [while_loops.emd](while_loops.emd) | Repeating a block while a condition is true |
 | [for_loops.emd](for_loops.emd) | Counting up through a range of numbers |
+| [functions.emd](functions.emd) | Creating and calling functions with `fn` |
 | [tour.emd](tour.emd) | Everything above in one program |
 
 ## Running one

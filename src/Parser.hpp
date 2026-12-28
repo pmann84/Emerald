@@ -45,9 +45,15 @@ private:
     Node::Statement::For* parse_for_header();
     // Reads the < or <= on either side of the counter. Returns true if it is <=, which includes that end
     bool parse_for_limit();
-    // Skips the rest of a broken loop header, which may have semicolons in it if it's written like C++. Takes the
-    // position of the token after "for"
-    void skip_for_header(size_t header);
+    Node::Statement::Function* parse_function();
+    // Reads everything up to the scope, which the function doesn't have yet
+    Node::Statement::Function* parse_function_header();
+    Node::Statement::Function::Input parse_input();
+    // Reads what comes after the name of the function
+    Node::Call* parse_call(const Token& name);
+    // Skips the rest of the brackets in the broken start of a loop or function. They may have semicolons in them, if
+    // it's written like C++. Takes the position that the opening bracket should be at
+    void skip_brackets(size_t opening);
     Node::Scope* parse_scope();
     std::optional<Node::IfPredicate*> parse_if_predicate();
 

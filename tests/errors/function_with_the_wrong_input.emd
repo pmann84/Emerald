@@ -1,0 +1,5 @@
+# expect-error: Ln 5:13: Can't put an int in size, which is a float. Write 2.0 to make it a float.
+fn half(size: float) -> float {
+    return size / 2.0;
+}
+return half(2) < 1.0;

@@ -1,0 +1,6 @@
+# expect-error: Ln 4:12: Can't use size here, because it is outside the function. Give it to the function as an input.
+def size = 3;
+fn area() -> int {
+    return size * 2;
+}
+return area();

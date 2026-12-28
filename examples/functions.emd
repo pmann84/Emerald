@@ -1,0 +1,33 @@
+# expect-exit: 64
+
+# A function takes inputs, which each need a type. The type after -> is what it gives back with return.
+fn area(width: int, height: int) -> int {
+    return width * height;
+}
+
+# Functions can call each other in any order, and can call themselves.
+fn factorial(number: int) -> int {
+    if (number <= 1) {
+        return 1;
+    }
+    return number * factorial(number - 1);
+}
+
+# This one takes two floats and gives back a bool.
+fn is_close(a: float, b: float) -> bool {
+    return size_of(a - b) < 0.01;
+}
+
+fn size_of(number: float) -> float {
+    if (number < 0.0) {
+        return 0.0 - number;
+    }
+    return number;
+}
+
+# The program itself is everything outside the functions.
+mut answer = area(4, 10) + factorial(4);
+if (is_close(0.1 + 0.2, 0.3)) {
+    return answer;
+}
+return 0;

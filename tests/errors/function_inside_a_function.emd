@@ -1,0 +1,6 @@
+# expect-error: Ln 3:8: A function can't be inside another function or a block.
+fn outer() {
+    fn inner() {
+    }
+}
+outer();

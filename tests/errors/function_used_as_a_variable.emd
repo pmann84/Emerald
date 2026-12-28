@@ -1,0 +1,5 @@
+# expect-error: Ln 5:8: two is a function, so it needs brackets after it to call it.
+fn two() -> int {
+    return 2;
+}
+return two;

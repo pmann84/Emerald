@@ -167,3 +167,87 @@ TEST(IrCheckerTests, TestOtherStepsNeedTheRightType)
                 ElementsAre(HasSubstr("branches on the wrong type")));
     EXPECT_THAT(problems_with_types({}, ir::leave{ true }), ElementsAre(HasSubstr("returns the wrong type")));
 }
+
+namespace
+{
+    // The problems in a program where main runs these steps, and can call "half", which turns a float into a
+    // float, or "nothing", which has no inputs and no result
+    std::vector<std::string> problems_with_calls(std::vector<ir::step> steps)
+    {
+        ir::function main{
+            .name = "main",
+            .result = ir::type::integer,
+            .slots = {},
+            .values = { ir::type::floating, ir::type::boolean, ir::type::integer },
+            .blocks = { { "start", std::move(steps), leave_with_zero } }
+        };
+        ir::function half{
+            .name = "half",
+            .result = ir::type::floating,
+            .inputs = 1,
+            .slots = { { .name = "whole", .kind = ir::type::floating } },
+            .values = {},
+            .blocks = { { "start", {}, ir::leave{ 0.5 } } }
+        };
+        ir::function nothing{
+            .name = "nothing",
+            .result = {},
+            .slots = {},
+            .values = {},
+            .blocks = { { "start", {}, ir::leave{} } }
+        };
+        return ir::check({ .functions = { std::move(main), std::move(half), std::move(nothing) } });
+    }
+
+    // The problems in a function that leaves like this
+    std::vector<std::string> problems_with_leaving(std::optional<ir::type> result, ir::leave leave)
+    {
+        return ir::check({ .functions = { {
+            .name = "main",
+            .result = result,
+            .slots = {},
+            .values = {},
+            .blocks = { { "start", {}, leave } }
+        } } });
+    }
+
+    constexpr ir::function_id half{ 1 };
+    constexpr ir::function_id nothing{ 2 };
+}
+
+TEST(IrCheckerTests, TestCorrectCallsHaveNoProblems)
+{
+    EXPECT_THAT(problems_with_calls({
+        { ir::call{ float_value, half, { 1.5 } } },
+        { ir::call{ {}, half, { float_value } } },
+        { ir::call{ {}, nothing, {} } }
+    }), IsEmpty());
+}
+
+TEST(IrCheckerTests, TestCallsMustFitTheFunction)
+{
+    EXPECT_THAT(problems_with_calls({ { ir::call{ {}, { 3 }, {} } } }),
+                ElementsAre(HasSubstr("calls a function that doesn't exist")));
+    EXPECT_THAT(problems_with_calls({ { ir::call{ {}, half, {} } } }),
+                ElementsAre(HasSubstr("calls half with the wrong number of inputs")));
+    EXPECT_THAT(problems_with_calls({ { ir::call{ {}, half, { true } } } }),
+                ElementsAre(HasSubstr("calls half with the wrong type of input")));
+    EXPECT_THAT(problems_with_calls({ { ir::call{ int_value, half, { 1.5 } } } }),
+                ElementsAre(HasSubstr("sets %3 to the wrong type")));
+    EXPECT_THAT(problems_with_calls({ { ir::call{ int_value, nothing, {} } } }),
+                ElementsAre(HasSubstr("uses the result of nothing, which doesn't give one")));
+}
+
+TEST(IrCheckerTests, TestLeavingMustFitTheResult)
+{
+    EXPECT_THAT(problems_with_leaving({}, {}), IsEmpty());
+    EXPECT_THAT(problems_with_leaving(ir::type::integer, {}), ElementsAre(HasSubstr("doesn't return a result")));
+    EXPECT_THAT(problems_with_leaving({}, { int64_t{ 1 } }), ElementsAre(HasSubstr("returns a result, but shouldn't")));
+}
+
+TEST(IrCheckerTests, TestInputsNeedSlots)
+{
+    auto program = program_with({ { "start", {}, leave_with_zero } });
+    program.functions.front().inputs = 2;
+    EXPECT_THAT(ir::check(program), ElementsAre(HasSubstr("has more inputs than slots")));
+}

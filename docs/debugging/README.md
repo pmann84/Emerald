@@ -17,7 +17,7 @@ Give the file name as well as the line when you add the first breakpoint:
 ```
 (gdb) break while_loops.emd:8
 (gdb) run
-Breakpoint 1, L2 () at /home/me/Emerald/examples/while_loops.emd:8
+Breakpoint 1, _start () at /home/me/Emerald/examples/while_loops.emd:8
 8	    total = total + number;
 (gdb) next
 9	    number = number + 1;
@@ -25,8 +25,9 @@ Breakpoint 1, L2 () at /home/me/Emerald/examples/while_loops.emd:8
 7	while (number <= 10) {
 ```
 
-`starti` stops at the start of the program instead. Names such as `L2` are places in the assembly, and will make way for
-function names when Emerald has functions.
+`starti` stops at the start of the program instead. `step` goes into a function, `finish` runs to the end of it, and `bt`
+lists the calls that led to where you are. GDB calls a function such as `area` by its name in the assembly, `fn_area`, and
+the program itself `_start`.
 
 ## With Visual Studio on Windows
 

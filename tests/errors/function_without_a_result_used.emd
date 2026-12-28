@@ -1,0 +1,4 @@
+# expect-error: Ln 4:9: nothing doesn't give a result to use here.
+fn nothing() {
+}
+def a = nothing();

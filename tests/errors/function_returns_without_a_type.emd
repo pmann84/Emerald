@@ -1,0 +1,5 @@
+# expect-error: Ln 3:12: two can't return anything, because it has no -> and type after its inputs.
+fn two() {
+    return 2;
+}
+two();

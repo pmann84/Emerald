@@ -1,0 +1,7 @@
+# expect-exit: 3
+
+fn two() -> int { return 2; }
+fn nothing() { two(); }
+nothing();
+two();
+return 3;

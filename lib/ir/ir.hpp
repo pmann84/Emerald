@@ -23,6 +23,9 @@ namespace ir
     struct value_id { size_t index; };
     struct block_id { size_t index; };
 
+    // Names a function by its position in the program
+    struct function_id { size_t index; };
+
     // Something a step can read: a number, true or false, or the result of an earlier step
     using operand = std::variant<int64_t, double, bool, value_id>;
 
@@ -70,7 +73,15 @@ namespace ir
         operand from;
     };
 
-    using instruction = std::variant<load, store, binary, convert>;
+    // Runs another function with these inputs. The result is nothing if there isn't one, or if it isn't needed
+    struct call
+    {
+        std::optional<value_id> result;
+        function_id to;
+        std::vector<operand> inputs;
+    };
+
+    using instruction = std::variant<load, store, binary, convert, call>;
 
     // An instruction, and the line of the source it came from, or 0 if it didn't come from one
     struct step
@@ -93,10 +104,10 @@ namespace ir
         block_id if_false;
     };
 
-    // Leaves the function. Leaving main ends the program
+    // Leaves the function, with its result if it has one. Leaving main ends the program
     struct leave
     {
-        operand result;
+        std::optional<operand> result;
     };
 
     using terminator = std::variant<jump, branch, leave>;
@@ -115,12 +126,16 @@ namespace ir
     {
         std::string name;
         type kind;
+        // Slots that are never needed at the same time can have the same place, so that they share memory.
+        // Inputs don't need one
+        size_t place = 0;
     };
 
     struct function
     {
         std::string name;
-        type result;
+        std::optional<type> result; // nothing if it doesn't give one
+        size_t inputs = 0; // the first slots are the inputs, which the caller fills in
         std::vector<slot> slots;
         std::vector<type> values; // the type of each value
         std::vector<block> blocks; // starts at the first one
@@ -128,7 +143,7 @@ namespace ir
 
     struct program
     {
-        std::vector<function> functions;
+        std::vector<function> functions; // main is the first one
     };
 
     // Whether an operation compares two values, instead of doing arithmetic

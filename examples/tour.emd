@@ -1,5 +1,9 @@
 # expect-exit: 68
 
+fn add(a: int, b: int) -> int {
+    return a + b;
+}
+
 mut x = (10 - 2 #* weird intra-line comment... *#* 3) / 2; # 2
 mut x2 = 0; # I can comment stuff here - change this to 1 to execute the if (x2) block
 {
@@ -26,5 +30,5 @@ for (0 <= i < 5) {
     some interesting info about the code
     that we probably don't need!
 *#
-def y = x + x2 + 5;
+def y = add(x, x2) + 5;
 return y;

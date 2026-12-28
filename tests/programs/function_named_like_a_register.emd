@@ -1,0 +1,7 @@
+# expect-exit: 6
+
+# These all mean something to the assembler or the system
+fn rax() -> int { return 1; }
+fn start() -> int { return 2; }
+fn ExitProcess() -> int { return 3; }
+return rax() + start() + ExitProcess();

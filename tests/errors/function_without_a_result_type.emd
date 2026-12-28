@@ -1,0 +1,4 @@
+# expect-error: Ln 2:13: Expected a type after ->.
+fn two() -> {
+    return 2;
+}

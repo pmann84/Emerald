@@ -83,12 +83,19 @@ namespace Node {
 
     using EqlExpr = std::variant<EqualityExpr::Equal*, EqualityExpr::NotEqual*>;
 
+    // Runs a function, as in "area(3, 4)"
+    struct Call
+    {
+        Token name;
+        std::vector<Expr*> inputs;
+    };
+
     struct TermParen
     {
         Expr* expr;
     };
 
-    using Term = std::variant<IntLiteral*, FloatLiteral*, BoolLiteral*, Identifier*, TermParen*>;
+    using Term = std::variant<IntLiteral*, FloatLiteral*, BoolLiteral*, Identifier*, TermParen*, Call*>;
 
     struct Expr
     {
@@ -101,6 +108,7 @@ namespace Node {
         struct If;
         struct While;
         struct For;
+        struct Function;
 
         struct Return
         {
@@ -124,7 +132,7 @@ namespace Node {
     }
     struct Stmt
     {
-        std::variant<Statement::Return*, Statement::Variable*, Scope*, Statement::If*, Statement::Assign*, Statement::While*, Statement::For*> stmt;
+        std::variant<Statement::Return*, Statement::Variable*, Scope*, Statement::If*, Statement::Assign*, Statement::While*, Statement::For*, Statement::Function*, Call*> stmt;
         size_t line = 0; // where it starts in the source
     };
 
@@ -173,6 +181,21 @@ namespace Node {
             Token counter;
             bool includes_end = false;
             Expr* end = nullptr;
+            Scope* scope = nullptr;
+        };
+
+        // Creates a function, as in "fn area(width: int, height: int) -> int { }"
+        struct Function
+        {
+            struct Input
+            {
+                Token name;
+                Token type;
+            };
+
+            Token name;
+            std::vector<Input> inputs;
+            std::optional<Token> result; // the name of its type, if there is one
             Scope* scope = nullptr;
         };
     }

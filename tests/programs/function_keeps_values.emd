@@ -1,0 +1,12 @@
+# expect-exit: 44
+
+# What a function is in the middle of has to survive a call, even to itself
+fn sum(n: int) -> int {
+    if (n == 0) { return 0; }
+    def before = n * 10;
+    def rest = sum(n - 1);
+    return before / 10 + rest;
+}
+mut total = 0;
+for (1 <= i <= 3) { total = total + (i * sum(i) + sum(i + 1)); }
+return total;
